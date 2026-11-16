@@ -1,0 +1,835 @@
+{
+ "fuente": "Ministerio de Educacion del Peru. Programa Curricular de Educacion Primaria, version de junio de 2016 (minedu.gob.pe/curriculo/pdf/03062016-programa-nivel-primaria-ebr.pdf). Contrastar con la version aprobada por R.M. 649-2016-MINEDU.",
+ "competencias": {
+  "Construye su identidad": {
+   "area": "Personal Social",
+   "ciclos": {
+    "III": {
+     "estandar": "Construye su identidad al tomar conciencia de los aspectos que lo hacen único, cuando se reconoce a sí mismo a partir de sus características físicas, habilidades y gustos. Se da cuenta que es capaz de realizar tareas y aceptar retos. Disfruta de ser parte de su familia, escuela y comunidad. Reconoce y expresa sus emociones, y las regula a partir de la interacción con sus compañeros y docente, y de las normas establecidas de manera conjunta. Explica con razones sencillas por qué algunas acciones cotidianas causan malestar a él o a los demás, y por qué otras producen bienestar a todos. Se reconoce como niña o niño y explica que ambos pueden realizar las mismas actividades. Muestra afecto a las personas que estima e identifica a las personas que le hacen sentir protegido y seguro y recurre a ellas cuando las necesita.",
+     "desempenos": {
+      "1": [
+       "Expresa con agrado sus características físicas, preferencias y gustos y siente satisfacción al realizar pequeñas tareas solo.",
+       "Expresa las costumbres y actividades de su familia y escuela, y se siente parte de ellas.",
+       "Señala las emociones que siente, las manifiesta y regula en interacción con sus compañeros y docente.",
+       "Menciona acciones cotidianas que considera buenas o malas a partir de sus propias experiencias.",
+       "Se reconoce como niña o niño y se relaciona con respeto con sus pares, participando de juegos sin hacer distinciones de género.",
+       "Expresa afecto a las personas que aprecia y acude a ellas cuando las necesita."
+      ],
+      "2": [
+       "Expresa sus características físicas, habilidades y gustos y explica aquello que le gusta de sí mismo. Realiza tareas sencillas solo y muestra disposición a asumir retos.",
+       "Expresa las vivencias y manifestaciones culturales de su familia, escuela y comunidad y las comparte con orgullo.",
+       "Describe las emociones a partir de su experiencia y de lo que observa en los demás y las regula teniendo en cuenta las normas establecidas de manera conjunta.",
+       "Identifica acciones que le causan malestar o a sus compañeros y las explica con razones sencillas.",
+       "Se reconoce como niña o niño, y se relaciona con respeto con sus pares, señalando que todos pueden realizar las mismas actividades tanto en la escuela como en la casa.",
+       "Identifica a las personas que le muestran afecto y que le hacen sentir protegido y seguro, recurre a ellas cuando las necesita."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Construye su identidad al tomar conciencia de los aspectos que lo hacen único, cuando se reconoce a sí mismo a partir de sus características físicas, cualidades, habilidades, intereses y logros y valora su pertenencia familiar y escolar. Distingue sus diversas emociones y comportamientos, menciona las causas y las consecuencias de estos y las regula usando estrategias diversas. Explica con sus propios argumentos por qué considera buenas o malas determinadas acciones. Se relaciona con las niñas y niños con igualdad, reconociendo que todos tienen diversas capacidades. Desarrolla comportamientos que fortalecen las relaciones de amistad. Identifica situaciones que afectan su privacidad o la de otros y busca ayuda cuando alguien no la respeta.",
+     "desempenos": {
+      "3": [
+       "Describe aquellas características personales, cualidades, habilidades y logros que lo hacen sentirse orgulloso de sí mismo, reconociéndose como una persona valiosa con características propias.",
+       "Comparte las manifestaciones culturales, tradiciones y costumbres propias de su familia que lo hacen sentirse orgulloso de su origen.",
+       "Describe sus emociones en situaciones cotidianas, reconociendo sus causas y consecuencias y las regula haciendo uso de diversas estrategias.",
+       "Identifica situaciones que le causas agrado o desagrado y explica de manera sencilla el porqué de esos comportamientos.",
+       "Explica que los niños y las niñas pueden asumir las mismas responsabilidades y tareas y que pueden establecer lazos de amistad.",
+       "Reconoce a las personas a quienes se puede recurrir en situaciones de riesgo o en las que se vulnera su privacidad."
+      ],
+      "4": [
+       "Describe sus características físicas, cualidades e intereses, y su capacidad de obtener logros, manifestando que es una persona valiosa.",
+       "Participa con seguridad y confianza en las tradiciones, costumbres y prácticas que caracterizan a su familia y escuela mostrando aprecio por ellas.",
+       "Relaciona sus emociones con su comportamiento y el de sus compañeros, menciona las causas de estas y las regula haciendo uso de diferentes estrategias.",
+       "Explica con argumentos sencillos por qué considera buenas o malas determinadas acciones.",
+       "Se relaciona con niños y niñas con igualdad, reconoce que puede desarrollar diversas habilidades a partir de las experiencias vividas y fortalece sus relaciones de amistad.",
+       "Distingue situaciones que afectan su privacidad o la de otros y expresa la importancia de buscar ayuda cuando alguien no la respeta."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Construye su identidad al tomar conciencia de los aspectos que lo hacen único, cuando se reconoce a sí mismo a partir de sus características personales, sus capacidades y limitaciones reconociendo el papel de las familias en la formación de dichas características. Aprecia su pertenencia cultural a un país diverso. Explica las causas y consecuencias de sus emociones, y utiliza estrategias para regularlas. Manifiesta su punto de vista frente a situaciones de conflicto moral, en función de cómo estas le afectan a él o a los demás. Examina sus acciones en situaciones de conflicto moral que se presentan en la vida cotidiana y se plantea comportamientos que tomen en cuenta principios éticos. Establece relaciones de igualdad entre hombres y mujeres, y explica su importancia. Crea vínculos afectivos positivos y se sobrepone cuando estos cambian. Identifica conductas para protegerse de situaciones que ponen en riesgo su integridad en relación a su sexualidad.",
+     "desempenos": {
+      "5": [
+       "Explica sus cualidades y características personales reconociendo los cambios que ha experimentado, y las acepta como parte de su desarrollo.",
+       "Se identifica con los diversos grupos a los que pertenece como su familia, escuela y comunidad.",
+       "Reconoce que sus acciones tienen consecuencias y que generan diferentes emociones así mismo y a sus compañeros, usa estrategias de autorregulación",
+       "Da razones del por qué una acción es incorrecta o no a partir de sus experiencias y propone acciones que se ajustan a los acuerdos establecidos.",
+       "Se relaciona con las niñas y niños con igualdad, respeto y cuidado del otro, e identifica aquellos mensajes que se dan y que generan desigualdad.",
+       "Describe situaciones que ponen en riesgo su integridad y las conductas para evitarlas o protegerse."
+      ],
+      "6": [
+       "Explica los cambios corporales, sexuales y de personalidad (cualidades, gustos, fortalezas, limitaciones) que está experimentando, y los acepta como parte de su desarrollo.",
+       "Expresa su pertenencia cultural a un país diverso",
+       "Describe las causas y consecuencias de sus emociones y las de sus compañeros en situaciones reales o hipotéticas y utiliza estrategias de autorregulación",
+       "Argumenta su postura en situaciones propias de su edad que involucran un dilema moral, tomando en cuenta las normas sociales y principios éticos.",
+       "Se relaciona con sus compañeros y compañeras con igualdad, reflexiona sobre situaciones en las que es necesario sobreponerse a pérdidas o cambios en las relaciones.",
+       "Muestra conductas que la protegen de situaciones que ponen en riesgo su integridad en relación a su sexualidad."
+      ]
+     }
+    }
+   }
+  },
+  "Convive y participa democráticamente en la búsqueda del bien común": {
+   "area": "Personal Social",
+   "ciclos": {
+    "III": {
+     "estandar": "Convive y participa democráticamente cuando se relaciona con los demás respetando las diferencias y cumpliendo con sus responsabilidades. Conoce las costumbres y características de las personas de su localidad o región. Construye de manera colectiva acuerdos y normas. Usa estrategias sencillas para resolver conflictos. Realiza acciones específicas para el beneficio de todos a partir de la deliberación sobre asuntos de interés común tomando como fuente sus experiencias previas.",
+     "desempenos": {
+      "1": [
+       "Comparte actividades con sus compañeros tratándolos con amabilidad y sin apartarlos por sus características físicas, y muestra interés por conocer acerca de la forma de vida de sus compañeros de aula.",
+       "Pone en práctica responsabilidades que puede cumplir en el aula de acuerdo a su edad.",
+       "Colabora en la elaboración de acuerdos y normas que reflejen el buen trato entre compañeros en el aula y expresa su disposición a cumplirlas.",
+       "Pone en práctica estrategias para manejar sus conflictos en el aula y recurre al adulto cercano cuando lo necesita.",
+       "Delibera sobre asuntos públicos enfatizando los que se generan en la convivencia del día a día y argumenta en base a sus experiencias personales e información cotidiana. Elige la opción más beneficiosa para todos.",
+       "Participa en actividades colectivas orientadas a un logro común a partir de la identificación de necesidades comunes del aula."
+      ],
+      "2": [
+       "Establece relaciones con sus compañeros, sin ofenderlos ni maltratarlos y reconoce que los niños tienen derecho a ser cuidados y tratados con afecto.",
+       "Muestra interés por conocer acerca de la cultura de otras personas con las que se vincula.",
+       "Realiza sus responsabilidades y evalúa el cumplimiento de las mismas.",
+       "Colabora en la elaboración de acuerdos y normas que reflejen el buen trato entre compañeros en el aula y las cumple.",
+       "Pone en práctica estrategias para la resolución de conflictos en el aula y recurre al adulto en caso lo necesite.",
+       "Delibera sobre asuntos públicos enfatizando en aquellos que involucran una problemática de grupo y argumenta desde su experiencia previa y usando razones que van más allá del agrado o desagrado. Elige la postura que beneficie a todos los miembros del aula.",
+       "Participa en acciones que fomentan el reconocimiento y el respeto de sus derechos como niño: a la vida, al nombre (tener DNI), a la recreación, a la educación, al buen trato y a la salud, a partir de situaciones cotidianas."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Convive y participa democráticamente cuando se relaciona con los demás respetando las diferencias, expresando su desacuerdo frente a situaciones que vulneran la convivencia y cumpliendo con sus responsabilidades. Conoce las manifestaciones culturales de su localidad, región o país. Construye y evalúa acuerdos y normas tomando en cuenta el punto de vista de los demás. Recurre al diálogo para manejar conflictos. Propone y realiza acciones colectivas orientadas al bienestar común a partir de la deliberación sobre asuntos de interés público, en la que se da cuenta que existen opiniones distintas a la suya.",
+     "desempenos": {
+      "3": [
+       "Muestra un trato respetuoso e inclusivo con sus compañeros de aula y expresa su desacuerdo con situaciones de maltrato que se dan entre niños de su escuela.",
+       "Expresa interés al conocer la manera de vivir de otros pueblos, de su comunidad o región.",
+       "Pone en práctica responsabilidades en el aula y da ideas sobre cómo mejorar el trabajo de los demás",
+       "Participa en la elaboración de acuerdos y normas de convivencia en el aula, escuchando las propuestas de sus compañeros; explica la importancia de la participación de todos en su elaboración.",
+       "Interviene al observar un conflicto que se da entre compañeros recurriendo al diálogo o a un adulto cercano para que intervenga cuando es necesario. Expresa sus ideas para hallar soluciones.",
+       "Delibera sobre asuntos públicos enfatizando en aquellos que involucran a todos los miembros de su escuela y comunidad.",
+       "Sustenta su opinión en la idea del bienestar de todos y apoya la postura más cercana al bien común.",
+       "Participa en acciones para alcanzar un objetivo común a partir de la identificación de necesidades de la escuela.",
+       "Recurre a mecanismos de participación en su escuela para concretar sus acciones para el bien de todos.."
+      ],
+      "4": [
+       "Establece relaciones con sus compañeros, sin maltratarlos y expresa su desacuerdo frente a situaciones de maltrato a los niños.",
+       "Muestra interés y agrado por las manifestaciones culturales en el país.",
+       "Fomenta cotidianamente que él y sus compañeros cumplan sus responsabilidades en el aula.",
+       "Participa en la elaboración y evaluación de acuerdos y normas de convivencia en el aula, a partir de las propuestas de sus compañeros; explica la importancia de que las normas ayudan a convivir en armonía y de que todos participen.",
+       "Comprende que los conflictos son parte de las relaciones entre las personas y propone alternativas de solución a los conflictos por los que atraviesa haciendo uso del diálogo y buscando la intervención de mediadores cuando lo crea necesario.",
+       "Delibera sobre asuntos públicos enfatizando en aquellos que involucran a todos los miembros de su comunidad",
+       "Sustenta su opinión en la idea que todos tenemos derechos y responsabilidades; escucha la opinión de los demás y apoya la postura que considera más favorable para el beneficio de todos.",
+       "Participa en acciones orientadas al bien común y la defensa de los derechos del niño, especialmente los establecidos en la Convención sobre los Derechos del Niño. Para ello, usa mecanismos de participación propios de la escuela."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Convive y participa democráticamente cuando se relaciona con los demás respetando las diferencias, los derechos de cada uno, cumpliendo y evaluando sus responsabilidades. Se interesa por relacionarse con personas de culturas distintas y conocer sus costumbres. Construye y evalúa normas de convivencia tomando en cuenta sus derechos. Maneja conflictos utilizando el diálogo y la mediación en base a criterios de igualdad o equidad. Propone, planifica y realiza acciones colectivas orientadas al bien común, la solidaridad, la protección de las personas vulnerables y la defensa de sus derechos. Delibera sobre asuntos de interés público con argumentos basados en fuentes y toma en cuenta la opinión de los demás.",
+     "desempenos": {
+      "5": [
+       "Establece relaciones con sus compañeros sin discriminarlos y expresa su desacuerdo frente a situaciones de discriminación en la escuela.",
+       "Muestra interés por conocer el origen y sentido de algunas costumbres de sus compañeros de origen cultural distinto al suyo.",
+       "Colabora en el seguimiento al cumplimiento de las responsabilidades en el aula.",
+       "Participa en la construcción y evaluación de normas de convivencia en el aula teniendo en cuenta los derechos del niño.",
+       "Comprende que muchos conflictos se originan por no reconocer a los otros como sujetos con los mismos derechos y por falta de control de las emociones, y utiliza el diálogo y la negociación para superar los conflictos.",
+       "Delibera sobre asuntos públicos enfatizando en aquellos que involucran a todos los miembros de su comunidad y región",
+       "Sustenta su posición reconociendo el punto de vista de los actores involucrados y aporta a la construcción de una postura común.",
+       "Participa con sus compañeros en acciones orientadas a la solidaridad y la protección de los derechos, especialmente los de las personas vulnerables, mediante mecanismos de participación estudiantil."
+      ],
+      "6": [
+       "Establece relaciones con sus compañeros sin discriminarlos y expresa su desacuerdo frente a prejuicios y estereotipos más comunes en su entorno.",
+       "Muestra disposición a acercarse a una persona de una cultura distinta para aportar y tratar de aprender de ella.",
+       "Evalúa el cumplimiento de las responsabilidades.",
+       "Participa en la construcción y evaluación de los acuerdos y normas basándose en los derechos del niño, considerando las características e intereses de todos sus compañeros y comprende que las normas facilitan la convivencia armónica en el aula y escuela.",
+       "Distingue un conflicto de una agresión, y recurre al diálogo, la igualdad o equidad para proponer alternativas, y a mediadores para la solución de conflictos, y argumenta sobre su importancia.",
+       "Delibera sobre asuntos de interés público en donde argumenta su posición, considera la opinión de los demás y aporta a la construcción de una postura común, a partir del reconocimiento de la institucionalidad y de los principios democráticos (igualdad, libertad, pluralismo, etc.).",
+       "Propone, a partir de un diagnóstico, acciones colectivas orientadas al bien de la escuela o la comunidad y la protección de los derechos, especialmente los establecidos en la Convención sobre los Derechos del Niño.",
+       "Explica y evalúa los mecanismos de participación estudiantil y las acciones que desarrollan sus representantes estudiantiles."
+      ]
+     }
+    }
+   }
+  },
+  "Construye interpretaciones históricas": {
+   "area": "Personal Social",
+   "ciclos": {
+    "III": {
+     "estandar": "Construye interpretaciones históricas en las que describe los cambios ocurridos en su familia y comunidad a partir de comparar el presente y el pasado, y de reconocer algunas causas y consecuencias de estos cambios. Obtiene información sobre el pasado de diversos tipos de fuentes, así como expresiones temporales propias de la vida cotidiana. Secuencia hechos o acciones cotidianas ocurridos en periodos de tiempo corto (días, semanas, meses) e identifica acciones simultáneas.",
+     "desempenos": {
+      "1": [
+       "Obtiene información sobre el mismo o diversos hechos cotidianos del pasado a partir del testimonio oral de dos o más personas, así como de objetos en desuso, fotografías, etcétera.",
+       "Ordena hechos o acciones cotidianas usando expresiones que hagan referencia al paso del tiempo: minutos, horas, semanas y meses; ayer, hoy, mañana; al inicio, al final; mucho tiempo, poco tiempo.",
+       "Describe acontecimientos de su historia o de la de otros en los que compara el presente y el pasado, identificando algunas de las causas y posibles consecuencias de estos."
+      ],
+      "2": [
+       "Obtiene información de imágenes antiguas y testimonios de personas, reconociendo que estos le brindan información sobre el pasado.",
+       "Distingue en su vida cotidiana aquellas actividades que son más largas que otras. Secuencia hechos o acciones cotidianas e identifica las cosas que han cambiado y las que continúan. Describe acciones o fenómenos que transcurren en el mismo tiempo.",
+       "Describe acontecimientos de su historia o de la de otros en los que compara el presente y el pasado, identificando algunas de las causas y posibles consecuencias de estos."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Construye interpretaciones históricas en las que narra hechos y procesos relacionados a la historia de su región, en los que incorpora más de una dimensión y reconoce diversas causas y consecuencias. Utiliza información de diversas fuentes a partir de identificar las más pertinentes para responder sus preguntas. Organiza secuencias para comprender cambios ocurridos a través del tiempo, aplicando términos relacionados al tiempo.",
+     "desempenos": {
+      "3": [
+       "Obtiene información sobre el pasado en textos cortos, así como en edificios antiguos y conjuntos arqueológicos de la localidad, valorando su importancia e identificando al autor o colectivo humano que los produjeron.",
+       "Secuencia cambios concretos que ha experimentado la humanidad en diversos aspectos aplicando conceptos relacionados con el tiempo: pasado, presente, futuro.",
+       "Narra hechos o procesos históricos claves en su región, reconociendo más de una causa y algunas consecuencias."
+      ],
+      "4": [
+       "Obtiene información sobre hechos concretos en fuentes de divulgación y difusión histórica (enciclopedias, web, libros de texto, videos), y la utiliza para responder sus preguntas.",
+       "Describe algunas características que muestran el cambio y la permanencia en diversos aspectos de la vida cotidiana. Identifica distintos ritmos de cambio en diferentes objetos.",
+       "Narra hechos o procesos históricos, incorporando más de un aspecto. Explica la importancia que tiene en su vida los hechos de la historia de su comunidad o región."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Construye interpretaciones históricas en las que explica, de manera general, procesos históricos peruanos, empleando algunas categorías temporales. Identifica las causas inmediatas y lejanas que desencadenaron dichos procesos, así como las consecuencias cuyos efectos se ven de inmediato o a largo plazo. Ordena cronológicamente procesos históricos peruanos y describe algunos cambios, permanencias y simultaneidades producidos en ellos. Utiliza información de diversas fuentes a partir de identificar su origen y distinguiendo algunas diferencias entre las versiones que dan sobre los procesos históricos.",
+     "desempenos": {
+      "5": [
+       "Obtiene información sobre determinados hechos históricos a partir de cuadros estadísticos y gráficos sencillos, libros de síntesis o investigaciones históricas. Identifica en qué se diferencian las narraciones sobre un mismo acontecimiento del pasado.",
+       "Identifica cambios y permanencias en distintas épocas. Reconoce el nacimiento de Cristo como punto de referencia para contar años en la cultura occidental y utiliza las convenciones de década y siglo para hacer referencia al tiempo, así como la denominación y orden de las grandes etapas convencionales que dividen la historia nacional.",
+       "Elabora explicaciones sobre hechos o procesos históricos, reconociendo la participación de hombres y mujeres en dichos acontecimientos. Identifica algunas causas de dichos hechos o procesos que tienen su origen en acciones individuales y otras que se originan en acciones colectivas."
+      ],
+      "6": [
+       "Selecciona las fuentes que le proporcionan información sobre un hecho o proceso histórico y las ubica en el momento en que se produjeron. Explica las diferencias entre las versiones que las fuentes presentan.",
+       "Identifica algunas características que le permiten distinguir entre los periodos históricos. Secuencia distintos hechos de la historia local, regional, nacional, identificando aquellos que sucedieron al mismo tiempo en lugares diferentes y explicando la relación entre ellos.",
+       "Elabora explicaciones coherentes sobre hechos o procesos históricos peruanos, identificando algunas causas y consecuencias cuya aparición es inmediata y otras que aparecen a largo plazo.",
+       "Utiliza conceptos sociopolíticos que se encarnan en un personaje."
+      ]
+     }
+    }
+   }
+  },
+  "Gestiona responsablemente el espacio y el ambiente": {
+   "area": "Personal Social",
+   "ciclos": {
+    "III": {
+     "estandar": "Gestiona responsablemente el espacio y ambiente al desarrollar actividades sencillas frente a los problemas y peligros que lo afectan. Explica de manera sencilla las relaciones directas que se dan entre los elementos naturales y sociales de su espacio cotidiano. Utiliza puntos de referencia para ubicarse, desplazarse y representar su espacio.",
+     "desempenos": {
+      "1": [
+       "Describe los elementos naturales y sociales del espacio donde realiza sus actividades cotidianas.",
+       "Se desplaza en su espacio cotidiano usando puntos de referencia.",
+       "Representa de diversas maneras su espacio cotidiano, utilizando puntos de referencia.",
+       "Menciona problemas ambientales que afectan a su espacio cotidiano y los efectos en su vida. Reconoce y sigue las señales de evacuación ante una emergencia."
+      ],
+      "2": [
+       "Da ejemplos de relaciones simples entre elementos naturales y sociales del espacio donde realiza sus actividades cotidianas.",
+       "Se desplaza en su espacio cotidiano usando puntos de referencia.",
+       "Representa de diversas maneras su espacio cotidiano, utilizando puntos de referencia.",
+       "Identifica posibles causas y consecuencias de los problemas ambientales y de los peligros naturales o provocados por el ser humano, que afectan a su espacio cotidiano y desarrolla actividades sencillas para cuidarlo."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Gestiona responsablemente el espacio y ambiente al realizar actividades específicas para su cuidado a partir de reconocer las causas y consecuencias de los problemas ambientales. Reconoce los lugares vulnerables y seguros de su escuela. Describe las características de los espacios geográficos de su localidad o región. Utiliza representaciones cartográficas sencillas, tomando en cuenta los puntos cardinales y otros elementos cartográficos, para ubicar elementos del espacio.",
+     "desempenos": {
+      "3": [
+       "Distingue los elementos naturales y sociales de su localidad, asociando recursos naturales con actividades económicas.",
+       "Identifica los elementos que están presentes en planos y mapas y reconoce los cuatro puntos cardinales relacionando la posición del Sol consigo mismo.",
+       "Describe los problemas ambientales y los peligros frecuentes de su escuela. Realiza actividades específicas para cuidar el ambiente en su escuela."
+      ],
+      "4": [
+       "Describe los espacios urbanos y rurales de su localidad o región, reconociendo los elementos naturales y sociales que componen cada uno.",
+       "Utiliza mapas físico-políticos para ubicar elementos en el espacio. Representa de diversas maneras el espacio geográfico tomando en cuenta los elementos cartográficos.",
+       "Establece las causas y consecuencias de los problemas ambientales y las relaciones que hay entre ellas.",
+       "Realiza actividades concretas para el cuidado del ambiente y participa en actividades para la prevención ante peligros."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Gestiona responsablemente el espacio y ambiente al realizar frecuentemente actividades para su cuidado y al disminuir los factores de vulnerabilidad en su escuela. Utiliza distintas fuentes y herramientas cartográficas para ubicar elementos en el espacio geográfico y compara estos espacios a diferentes escalas considerando la acción de los actores sociales. Explica las problemáticas ambientales y territoriales a partir de sus causas, consecuencias y sus manifestaciones a diversas escalas.",
+     "desempenos": {
+      "5": [
+       "Describe las relaciones que se establecen entre los espacios urbanos y rurales, y las características de la población que habita en ellos.",
+       "Interpreta mapas físico-políticos, cuadros, gráficos e imágenes para obtener información geográfica.",
+       "Explica qué es una problemática ambiental y qué una territorial. Organiza actividades para el manejo adecuado de residuos en su escuela y propone acciones para disminuir los riesgos en su escuela."
+      ],
+      "6": [
+       "Compara los espacios geográficos de su localidad, región y país, y explica cómo los distintos actores sociales los modifican.",
+       "Elabora mapas temáticos de una sola variable a partir de información obtenida en diversas fuentes.",
+       "Identifica las causas y consecuencias de una problemática ambiental y una territorial. Fomenta cotidianamente el cuidado del ambiente mediante acciones diversas. Organiza acciones para disminuir los riesgos en su escuela."
+      ]
+     }
+    }
+   }
+  },
+  "Gestiona responsablemente los recursos económicos": {
+   "area": "Personal Social",
+   "ciclos": {
+    "III": {
+     "estandar": "Gestiona responsablemente los recursos económicos al utilizar los bienes y servicios con los que cuenta en su familia y en la escuela. Reconoce que las personas y las instituciones de su comunidad desarrollan actividades económicas para satisfacer sus necesidades y que contribuyen a su bienestar.",
+     "desempenos": {
+      "1": [
+       "Explica las ocupaciones económicas que desarrollan las personas de su espacio cotidiano y cómo estas atienden las necesidades de las personas y la comunidad.",
+       "Utiliza responsablemente los recursos que le brinda su familia y la escuela, reconociendo que estos se agotan."
+      ],
+      "2": [
+       "Explica cómo algunas instituciones satisfacen las necesidades de su familia. Comprende que todo producto tiene un costo y que al obtenerlo se debe retribuir por ello (dinero/trueque), asimismo identifica acciones que le permiten el ahorro, cuidado y preservación de recursos en su familia y su escuela.",
+       "Participa del ahorro de recursos en el aula para cubrir las necesidades del grupo, reconoce que dichos recursos que se consumen en su hogar y escuela tienen un costo y los usa con responsabilidad."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Gestiona responsablemente los recursos económicos al diferenciar entre necesidades y deseos, y al usar los servicios públicos de su espacio cotidiano, reconociendo que tienen un costo. Reconoce que los miembros de su comunidad se vinculan al desempeñar distintas actividades económicas y que estas actividades inciden en su bienestar y en el de las otras personas.",
+     "desempenos": {
+      "3": [
+       "Explica que el trabajo que realizan sus familiares y demás personas permiten la obtención de ciertos bienes y servicios con la finalidad de satisfacer las necesidades de consumo. Explica que las acciones de ahorro contribuyen en su economía familiar.",
+       "Usa de manera responsable los recursos dado que estos se agotan y realiza acciones cotidianas de ahorro del uso de bienes y servicios que se consumen en su hogar y su escuela, señalando ejemplos en donde la publicidad busca influir en dichos consumos."
+      ],
+      "4": [
+       "Describe los roles económicos que cumplen las personas de su comunidad (consumidor, vendedor, comprador, productor de bienes y servicios) y explica cómo estos roles y algunas situaciones económicas (por ejemplo, la subida del precio de los combustibles, entre otros) inciden en la satisfacción de necesidades de las otras personas.",
+       "Desarrolla acciones para el cuidado de los recursos de su aula y escuela reconociendo que estos le permiten satisfacer necesidades. Establece una meta personal de ahorro e inversión, diferenciando para ello las necesidades de los deseos de consumo."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Gestiona responsablemente los recursos económicos al utilizar el dinero y otros recursos como consumidor informado y al realizar acciones de ahorro, inversión y cuidado de ellos. Explica el papel de la publicidad frente a las decisiones de consumo y en la planificación de los presupuestos personales y familiares, así como la importancia de cumplir con el pago de impuestos, tributos y deudas como medio para el bienestar común. Explica los roles que cumplen las empresas y el Estado respecto a la satisfacción de las necesidades económicas y financieras de las personas.",
+     "desempenos": {
+      "5": [
+       "Explica cómo las personas y las empresas cumplen distintos roles económicos, se organizan, producen bienes y servicios, haciendo uso del dinero para la adquisición de estos.",
+       "Promueve la importancia del ahorro y la inversión de recursos, así como y la cultura del pago de impuestos y de las deudas contraídas. Explica cómo influye el rol de la publicidad en sus decisiones de consumo."
+      ],
+      "6": [
+       "Explica cómo el Estado promueve y garantiza los intercambios económicos y como las empresas producen bienes y servicios para contribuir al desarrollo de la sociedad. Expresa que el uso inadecuado del dinero afecta el bienestar de las personas y las familias.",
+       "Promueve y formula planes de ahorro e inversión personal de acuerdo con metas trazadas. Demuestra con acciones concretas de por qué es importante ser un consumidor informado."
+      ]
+     }
+    }
+   }
+  },
+  "Lee diversos tipos de textos escritos en su lengua materna": {
+   "area": "Comunicación",
+   "ciclos": {
+    "III": {
+     "estandar": "Lee diversos tipos de textos de estructura simple en los que predominan palabras conocidas e ilustraciones que apoyan las ideas centrales. Obtiene información poco evidente distinguiéndola de otra semejante y realiza inferencias locales a partir de información explícita. Interpreta el texto considerando información recurrente para construir su sentido global. Opina sobre sucesos e ideas importantes del texto a partir de su propia experiencia.",
+     "desempenos": {
+      "1": [
+       "Obtiene información explícita que se encuentra en lugares evidentes del texto (título, subtítulo, inicio, final) y que es claramente distinguible de otra, en diversos tipos de textos con ilustraciones.",
+       "Infiere información anticipando el contenido del texto a partir de algunos indicios (título, ilustraciones, palabras conocidas) y deduciendo características de personajes, animales, objetos y lugares, así como relaciones lógicas de causa-efecto que se pueden establecer fácilmente a partir de información explícita del texto.",
+       "Reflexiona sobre los textos que lee, opinando acerca de personas, personajes y hechos, y expresando sus preferencias cuando elige o recomienda textos a partir de su experiencia, necesidades e intereses."
+      ],
+      "2": [
+       "Obtiene información explícita y relevante que se encuentra dentro de los párrafos, distinguiéndola de otra información semejante en diversos tipos de textos, con o sin ilustraciones.",
+       "Infiere información anticipando el contenido del texto, a partir de algunos indicios (título, ilustraciones, palabras y expresiones conocidas) y deduciendo características de personajes, animales, objetos y lugares, así como el significado de palabras y expresiones por contexto, las relaciones lógicas de causa- efecto y semejanza-diferencia a partir de información explícita del texto.",
+       "Interpreta el sentido global del texto explicando el tema, propósito y las acciones de personas y personajes, así como relaciones texto-ilustración en textos que lee por sí mismo.",
+       "Reflexiona sobre los textos que lee, opinando acerca de personas, personajes y hechos, y expresando sus preferencias cuando elige o recomienda textos a partir de su experiencia, necesidades e intereses."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Lee diversos tipos de textos que presentan estructura simple con algunos elementos complejos y con vocabulario variado. Obtiene información poco evidente distinguiéndola de otras próximas y semejantes. Realiza inferencias locales a partir de información explícita e implícita. Interpreta el texto considerando información relevante para construir su sentido global. Reflexiona sobre sucesos e ideas importantes del texto y explica la intención de los recursos textuales más comunes a partir de su conocimiento y experiencia.",
+     "desempenos": {
+      "3": [
+       "Obtiene información explícita y relevante ubicada en distintas partes del texto, distinguiéndola de otra información semejante en diversos tipos de textos con vocabulario variado.",
+       "Infiere información anticipando el contenido del texto, a partir de algunos indicios (silueta del texto, tamaño de la letra) y deduciendo características de personajes, animales, objetos y lugares, así como el significado de palabras en contexto y expresiones con sentido figurado, las relaciones lógicas (causa-efecto y semejanza-diferencia) a partir de información explícita e implícita del texto.",
+       "Interpreta el sentido global del texto, explicando tema, propósito, enseñanzas, relaciones texto-ilustración, así como adjetivaciones, motivaciones de personas y personajes.",
+       "Reflexiona sobre los textos que lee, opinando acerca del contenido y explicando el sentido de algunos recursos textuales (ilustraciones, tamaño de letra, entre otros) y justificando sus preferencias cuando elige o recomienda textos a partir de su experiencia, necesidades e intereses."
+      ],
+      "4": [
+       "Obtiene información explícita y relevante ubicada en distintas partes del texto, distinguiéndola de otra cercana y semejante en diversos tipos de textos con algunos elementos complejos en su estructura y vocabulario variado.",
+       "Infiere información anticipando el contenido del texto, a partir de algunos indicios (subtítulos, índice) y deduciendo características de personajes, animales, objetos y lugares, así como el significado de palabras en contexto y expresiones con sentido figurado, las relaciones lógicas (semejanza-diferencia y problema-solución) y relaciones jerárquicas (ideas principales) a partir de información explícita e implícita del texto.",
+       "Interpreta el sentido global del texto, explicando el tema, propósito, punto de vista, motivaciones de personas y personajes, comparaciones y personificaciones, así como enseñanzas y valores del texto, clasificando y sintetizando la información.",
+       "Reflexiona sobre los textos que lee, opinando acerca del contenido y explicando el sentido de algunos recursos textuales (uso de negritas, mayúsculas, entre otros), a partir de su experiencia y contexto, justificando sus preferencias cuando elige o recomienda textos a partir de sus necesidades, intereses y su relación con otros textos."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Lee diversos tipos de textos con varios elementos complejos en su estructura y con vocabulario variado. Obtiene información e integra datos que están en distintas partes del texto. Realiza inferencias locales a partir de información explícita e implícita. Interpreta el texto considerando información relevante y complementaria para construir su sentido global. Reflexiona sobre aspectos variados del texto a partir de su conocimiento y experiencia. Evalúa el uso del lenguaje, la intención de los recursos textuales y el efecto del texto en el lector a partir de su conocimiento y del contexto sociocultural.",
+     "desempenos": {
+      "5": [
+       "Obtiene información explícita, relevante y complementaria, distinguiéndola de otra cercana y semejante e integra datos que se encuentran en distintas partes de diversos tipos de texto cuya estructura contiene algunos elementos complejos y vocabulario variado.",
+       "Infiere información, anticipando el contenido del texto, a partir de algunos indicios (tipografía, índice) y deduciendo las características de personas, personajes, objetos y lugares, así como el significado de palabras en contexto y expresiones con sentido figurado, las relaciones lógicas (semejanza-diferencia y problema-solución) y jerárquicas (ideas principales y complementarias), a partir de información explícita e implícita del texto.",
+       "Interpreta el sentido global del texto, explicando el tema, propósito, puntos de vista, motivaciones de personas, personajes, comparaciones e hipérboles, problema central, así como enseñanzas y valores del texto, clasificando y sintetizando la información.",
+       "Reflexiona y evalúa los textos que lee, opinando acerca del contenido, la organización textual y el sentido de algunos recursos textuales (negritas, esquemas), y explicando el efecto del texto en los lectores a partir de su experiencia y contexto en que se desenvuelve.",
+       "Justifica la elección o recomendación de textos de su preferencia de acuerdo a sus necesidades, intereses y la relación con otros textos, sustentando su punto de vista sobre el texto cuando lo comparte con otros, y comparando textos entre sí para indicar algunas similitudes y diferencias entre tipos textuales."
+      ],
+      "6": [
+       "Obtiene información explícita, relevante y complementaria, distinguiéndola de otra cercana y semejante, e integra datos que se encuentran en distintas partes del texto, o mediante una lectura intertextual, en diversos tipos de texto con varios elementos complejos en su estructura y vocabulario variado.",
+       "Infiere información deduciendo características de personas, personajes, objetos y lugares, el significado de palabras en contexto y expresiones con sentido figurado, así como relaciones lógicas (causa-efecto, semejanza- diferencia y problema-solución) y jerárquicas (ideas principales y complementarias) a partir de información explícita e implícita del texto, o mediante una lectura intertextual.",
+       "Interpreta el sentido global del texto, explicando el tema, propósito, puntos de vista, motivaciones de personas y personajes, comparaciones e hipérboles, problema central, enseñanzas, valores, e intención del autor, clasificando y sintetizando la información, y elaborando conclusiones sobre el texto.",
+       "Reflexiona y evalúa los textos que lee, opinando acerca del contenido, la organización textual, el sentido de diversos recursos textuales, la intención del autor, y explicando el efecto del texto en los lectores a partir de su experiencia y de los contextos en que se desenvuelve.",
+       "Justifica la elección o recomendación de textos de su preferencia de acuerdo a sus necesidades, intereses y la relación con otros textos, sustentando su posición sobre valores presentes en los textos cuando los comparte con otros, y comparando textos entre sí para indicar algunas similitudes y diferencias entre tipos textuales y géneros discursivos."
+      ]
+     }
+    }
+   }
+  },
+  "Escribe diversos tipos de textos en su lengua materna": {
+   "area": "Comunicación",
+   "ciclos": {
+    "III": {
+     "estandar": "Escribe diversos tipos de textos de forma reflexiva. Adecúa al propósito y el destinatario a partir de su experiencia previa. Organiza y desarrolla lógicamente las ideas en torno a un tema. Establece relaciones entre ideas a través del uso adecuado de algunos tipos de conectores y emplea vocabulario de uso frecuente. Separa adecuadamente las palabras y utiliza algunos recursos ortográficos básicos para darle claridad y sentido a su texto. Reflexiona sobre las ideas más importantes en el texto que escribe y opina acerca del uso de algunos recursos ortográficos según la situación comunicativa.",
+     "desempenos": {
+      "1": [
+       "Escribe diversos tipos de textos en el nivel alfabético, utilizando las regularidades del sistema de escritura, considerando el destinatario y tema de acuerdo al propósito comunicativo, e incorporando un vocabulario de uso frecuente.",
+       "Desarrolla las ideas en torno a un tema, aunque en ocasiones puede salirse de este. Establece relaciones lógicas entre las ideas (sobre todo de adición), a través de algunos conectores, y utiliza recursos gramaticales y ortográficos como mayúsculas en nombres propios y el punto final, para contribuir con el sentido de su texto.",
+       "Reflexiona sobre el texto que escribe, opinando sobre el contenido y revisando si el contenido se adecúa al destinatario y propósito y tema con el fin de mejorarlo."
+      ],
+      "2": [
+       "Escribe diversos tipos de textos, considerando el tema, adecuándose al destinatario y tipo textual de acuerdo al propósito comunicativo, e incorporando un vocabulario de uso frecuente.",
+       "Desarrolla las ideas en torno a un tema, aunque en ocasiones puede salirse de este, reiterar o contradecir información. Organiza las ideas estableciendo relaciones lógicas (en especial, de adición y secuencia) a través de algunos conectores, y utiliza recursos gramaticales y ortográficos como mayúsculas y el punto final, para contribuir con el sentido de su texto.",
+       "Emplea fórmulas retóricas para marcar el inicio y el final en las narraciones que escribe, elabora rimas y juegos verbales.",
+       "Reflexiona sobre el texto que escribe, opinando sobre el contenido y revisando si se adecúa al destinatario y propósito, así como el uso de algunos conectores y recursos ortográficos empleados (punto final y mayúscula en nombres propios), para mejorar y garantizar el sentido de su texto"
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Escribe diversos tipos de textos de forma reflexiva. Adecúa su texto al destinatario, propósito y el registro a partir de su experiencia previa y de alguna fuente de información. Organiza y desarrolla lógicamente las ideas en torno a un tema. Establece relaciones entre ideas a través del uso adecuado de algunos tipos de conectores y de referentes; emplea vocabulario variado. Utiliza recursos ortográficos básicos para darle claridad y sentido a su texto. Reflexiona sobre la coherencia y cohesión de las ideas en el texto que escribe, y opina acerca del uso de algunos recursos textuales para reforzar sentidos y producir efectos en el lector según la situación comunicativa.",
+     "desempenos": {
+      "3": [
+       "Escribe diversos tipos de textos, adecuándose al destinatario y tipo textual de acuerdo al propósito comunicativo, e incorporando un vocabulario pertinente así como algunos términos propios de los campos del saber.",
+       "Desarrolla sus ideas en torno a un tema, evitando salirse de este, contradecirse y reiterar información innecesariamente, aunque en ocasiones puede presentar vacíos de información. Organiza las ideas estableciendo relaciones lógicas (en especial, de adición, causa, secuencia) a través de algunos referentes y conectores, utilizando recursos gramaticales y ortográficos (como la tildación) que contribuyen al sentido de su texto.",
+       "Emplea algunos recursos textuales (como las adjetivaciones) para caracterizar personas, personajes y escenarios, y elabora rimas y juegos verbales apelando al ritmo y musicalidad de las palabras, con el fin de expresar sus experiencias y emociones.",
+       "Reflexiona sobre el texto que escribe, revisando si se adecúa al destinatario, propósito, tema y tipo textual, así como la coherencia entre las ideas, el uso de algunos conectores y referentes, vocabulario pertinente, además de los recursos ortográficos empleados para mejorar y garantizar el sentido de su texto."
+      ],
+      "4": [
+       "Escribe diversos tipos de textos, adecuándose al destinatario y tipo textual de acuerdo al propósito comunicativo, distinguiendo el registro formal e informal, considerando el formato y soporte, incorporando un vocabulario pertinente que incluye sinónimos y algunos términos propios de los campos del saber.",
+       "Desarrolla sus ideas en torno a un tema, de acuerdo al propósito comunicativo. Organiza las ideas en oraciones y párrafos estableciendo relaciones lógicas entre ellas (en especial, de causa y consecuencia), a través de algunos referentes y conectores, utilizando recursos gramaticales y ortográficos (como punto seguido y aparte) que contribuyen al sentido de su texto.",
+       "Emplea algunos recursos textuales (como comparaciones, y adjetivaciones) para caracterizar personas, personajes y escenarios, para elaborar rimas y juegos verbales apelando al ritmo y musicalidad de las palabras, con el fin de expresar sus experiencias y emociones.",
+       "Reflexiona sobre el texto que escribe, revisando si el contenido se adecúa al destinatario, propósito, tema, registro y tipo textual, así como la coherencia entre las ideas, el uso de algunos conectores, referentes y vocabulario pertinente, además de los recursos ortográficos empleados para mejorar y garantizar el sentido de su texto.",
+       "Opina sobre el sentido de algunas palabras, recursos ortográficos y estilísticos utilizados en su texto, así como el efecto de su texto en los lectores."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Escribe diversos tipos de textos de forma reflexiva. Adecúa su texto al destinatario, propósito y el registro, a partir de su experiencia previa y de algunas fuentes de información complementarias. Organiza y desarrolla lógicamente las ideas en torno a un tema y las estructura en párrafos. Establece relaciones entre ideas a través del uso adecuado de algunos tipos de conectores y de referentes; emplea vocabulario variado. Utiliza recursos ortográficos para separar expresiones, ideas y párrafos con la intención de darle claridad y sentido a su texto. Reflexiona y evalúa de manera permanente la coherencia y cohesión de las ideas en el texto que escribe, así como el uso del lenguaje para argumentar o reforzar sentidos y producir efectos en el lector según la situación comunicativa.",
+     "desempenos": {
+      "5": [
+       "Escribe diversos tipos de textos, adecuándose al destinatario y tipo textual de acuerdo al propósito comunicativo, distinguiendo el registro formal e informal, considerando el formato y soporte, e incorporando un vocabulario pertinente que incluye sinónimos y algunos términos propios de los campos del saber.",
+       "Desarrolla sus ideas en torno a un tema de acuerdo al propósito comunicativo ampliando la información de forma pertinente. Organiza y jerarquiza las ideas en párrafos y subtemas, estableciendo relaciones lógicas (en especial, de causa, secuencia y contraste), a través de algunos referentes y conectores, y utilizando recursos gramaticales y ortográficos (coma y punto seguido y aparte) que contribuyen al sentido de su texto.",
+       "Emplea algunos recursos textuales (como uso de negritas, comparaciones, personificaciones y adjetivaciones) para reforzar el sentido del texto para caracterizar personas, personajes y escenarios, para elaborar patrones rítmicos o versos libres con el fin de expresar sus experiencias y emociones.",
+       "Reflexiona y evalúa de manera permanente el texto, revisando si el contenido se adecúa al destinatario, propósito, tema, registro y tipo textual, así como la coherencia entre las ideas, el uso pertinente de algunos conectores, referentes y vocabulario, además de los recursos ortográficos empleados para mejorar y garantizar el sentido de su texto.",
+       "Opina sobre el sentido de los recursos formales y estilísticos utilizados y el efecto de su texto en los lectores, sistematizando algunos aspectos gramaticales y ortográficos, y otras convenciones vinculadas con el lenguaje escrito."
+      ],
+      "6": [
+       "Escribe diversos tipos de textos, adecuándose al destinatario, tipo textual y a algunas características del género discursivo de acuerdo al propósito comunicativo, distinguiendo el registro formal e informal, considerando el formato y soporte, e incorporando un vocabulario pertinente que incluye sinónimos y diversos términos propios de los campos del saber.",
+       "Desarrolla sus ideas en torno a un tema, de acuerdo al propósito comunicativo ampliando la información de forma pertinente. Organiza y jerarquiza las ideas en párrafos y subtemas, estableciendo relaciones lógicas (en especial, de consecuencia y contraste) a través de algunos referentes y conectores, utilizando recursos gramaticales y ortográficos (coma y punto seguido y aparte) que contribuyen al sentido de su texto.",
+       "Emplea algunos recursos textuales (como uso de negritas, comillas, comparaciones, personificaciones e hipérboles) para reforzar el sentido del texto, así como para caracterizar personas, personajes y escenarios, o para elaborar patrones rítmicos y versos libres, con el fin de producir efectos en el lector (como el entretenimiento o el suspenso).",
+       "Reflexiona y evalúa de manera permanente el texto, revisando si se adecúa a la situación comunicativa, si las ideas son coherentes entre sí o se presentan vacíos de información, así como el uso pertinente de algunos conectores, referentes y vocabulario, además los recursos ortográficos empleados para mejorar y garantizar el sentido de su texto.",
+       "Opina sobre el sentido de los recursos formales y estilísticos utilizados y el efecto de su texto en los lectores, sistematizando algunos aspectos gramaticales y ortográficos, así como otras convenciones vinculadas con el lenguaje escrito."
+      ]
+     }
+    }
+   }
+  },
+  "Resuelve problemas de cantidad": {
+   "area": "Matemática",
+   "ciclos": {
+    "III": {
+     "estandar": "Resuelve problemas referidos a acciones de juntar, separar, agregar, quitar, igualar y comparar cantidades; y las traduce a expresiones de adición y sustracción, doble y mitad. Expresa su comprensión del valor de posición en números de dos cifras y los representa mediante equivalencias entre unidades y decenas. Así también, expresa mediante representaciones su comprensión del doble y mitad de una cantidad; usa lenguaje numérico. Emplea estrategias diversas y procedimientos de cálculo y comparación de cantidades; mide y compara el tiempo y la masa, usando unidades no convencionales. Explica por qué debe sumar o restar en una situación y su proceso de resolución.",
+     "desempenos": {
+      "1": [
+       "Traduce acciones de juntar, agregar, quitar cantidades, a expresiones de adición y sustracción con números naturales; al plantear y resolver problemas.",
+       "Expresa su comprensión del número como ordinal hasta el décimo, como cardinal hasta 50 y de la decena hasta 20, de la comparación de dos cantidades, y de las operaciones de adición y sustracción hasta 20, usando diversas representaciones y lenguaje cotidiano.",
+       "Emplea estrategias heurísticas, estrategias de cálculo mental, como la suma de cifras iguales, el conteo y las descomposiciones del 10; el cálculo escrito (sumas y restas sin canjes); estrategias de comparación como la correspondencia uno a uno; y otros procedimientos. Compara en forma vivencial y concreta, la masa de objetos usando unidades no convencionales, y mide o compara el tiempo usando unidades convencionales y (días de la semana, meses del año) y referentes de actividades cotidianas.",
+       "Explica las equivalencias de un número con ejemplos concretos y menciona los pasos que siguió en la resolución de un problema."
+      ],
+      "2": [
+       "Traduce una o dos acciones de separar, agregar, quitar, comparar e igualar cantidades, identificadas en problemas, a expresiones de sustracción y adición con números naturales; al plantear y resolver problemas.",
+       "Expresa su comprensión del número como ordinal (hasta el vigésimo), de la decena como grupo de diez, como unidad superior, del valor posicional en números de hasta dos cifras y sus equivalencias; de la comparación de dos cantidades, del significado de las operaciones de adición y sustracción así como del doble y la mitad; usando diversas representaciones y lenguaje cotidiano.",
+       "Emplea estrategias heurísticas, estrategias de cálculo mental como descomposiciones aditivas o el uso de decenas completas (70 + 20; 70 + 9), el cálculo escrito (sumas o restas con y sin canjes); estrategias de comparación y otros procedimientos. Compara en forma vivencial y concreta, la masa de objetos usando unidades no convencionales, y mide o compara el tiempo usando unidades convencionales (días, horarios semanales) y referentes de actividades cotidianas.",
+       "Explica las equivalencias de un número de dos cifras en decenas y unidades, y por qué debe sumar o restar en un problema, con ejemplos concretos; así como su proceso de resolución."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Resuelve problemas referidos a una o más acciones de agregar, quitar, igualar, repetir o repartir una cantidad, combinar dos colecciones de objetos, así como partir una unidad en partes iguales; traduciéndolas a expresiones aditivas y multiplicativas con números naturales y expresiones aditivas con fracciones usuales. Expresa su comprensión del valor posicional en números de hasta cuatro cifras y los representa mediante equivalencias, así también la comprensión de las nociones de multiplicación, sus propiedades conmutativa y asociativa y las nociones de división, la noción de fracción como parte – todo y las equivalencias entre fracciones usuales; usando lenguaje numérico y diversas representaciones. Emplea estrategias, el cálculo mental o escrito para operar de forma exacta y aproximada con números naturales; así también emplea estrategias para sumar, restar y encontrar equivalencias entre fracciones. Mide o estima la masa y el tiempo, seleccionando y usando unidades no convencionales y convencionales. Justifica sus procesos de resolución y sus afirmaciones sobre operaciones inversas con números naturales.",
+     "desempenos": {
+      "3": [
+       "Traduce una o más acciones de agregar, quitar, igualar, repetir cantidades, combinar colecciones identificadas en problemas; a expresiones de adición, sustracción, multiplicación y división, con números naturales; al plantear y resolver problemas.",
+       "Expresa su comprensión de la centena como unidad superior, del valor de posición de un dígito en números de tres cifras y los representa mediante equivalencias, de la comparación de cantidades; de los números pares e impares; así como de la propiedad conmutativa de la adición, del significado de la multiplicación y división, y de la relación inversa entre operaciones. Para esto usa diversas representaciones y lenguaje matemático.",
+       "Emplea estrategias heurísticas, estrategias de cálculo mental como: descomposiciones aditivas y multiplicativas, multiplicación por 10, completar decenas o centenas y redondeos; así como el cálculo escrito y otros procedimientos. Mide la masa y el tiempo, usando unidades convencionales y no convencionales (kilogramo – horas exactas.",
+       "Realiza afirmaciones sobre operaciones inversas con números naturales y las relaciones que observa entre expresiones numéricas (Por ejemplo: 200 U = 20D = 2 C) y entre las operaciones, las prueba con material concreto. Explica su proceso de resolución."
+      ],
+      "4": [
+       "Traduce una o más acciones de agregar, quitar, igualar, repetir o repartir cantidades, combinar colecciones; así como de partir y repartir una unidad en partes iguales, identificadas en problemas; a expresiones de adición, sustracción, multiplicación y división, con números naturales y expresiones de adición y sustracción, con fracciones usuales; al plantear y resolver problemas.",
+       "Expresa su comprensión del valor de posición de un dígito en números de hasta cuatro cifras y los representa mediante equivalencias; expresa mediante representaciones, la comprensión de las nociones de multiplicación, sus propiedades conmutativa y asociativa, y las nociones de la división (como reparto y agrupación), Representa de diversas formas su comprensión de la noción de fracción como parte de la unidad y las equivalencias entre fracciones usuales. Para esto usa lenguaje numérico.",
+       "Emplea estrategias heurísticas, estrategias de cálculo mental como el uso de las propiedades de las operaciones, descomposiciones aditivas y multiplicativas, completar centenas, el redondeo a múltiplos de 10, equivalencias entre fracciones, así como el cálculo escrito y otros procedimientos. Mide de manera exacta o aproximada la masa y el tiempo, seleccionando unidades convencionales (kilogramo, gramo, año, hora, media hora y cuarto de hora).",
+       "Realiza afirmaciones sobre operaciones inversas con números naturales, y sobre relaciones entre naturales y fracciones; las justifica en base a ejemplos concretos y sus conocimientos matemáticos. Así también, justifica sus procesos de resolución."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Resuelve problemas referidos a una o más acciones de comparar, igualar, repetir o repartir cantidades, partir y repartir una cantidad en partes iguales; las traduce a expresiones aditivas, multiplicativas y la potenciación cuadrada y cúbica; así como a expresiones de adición, sustracción y multiplicación con fracciones y decimales (hasta el centésimo). Expresa su comprensión del sistema de numeración decimal con números naturales hasta seis cifras, de divisores y múltiplos, y del valor posicional de los números decimales hasta los centésimos; con lenguaje numérico y representaciones diversas. Representa de diversas formas su comprensión de la noción de fracción como operador y como cociente, así como las equivalencias entre decimales, fracciones o porcentajes usuales. Selecciona y emplea estrategias diversas, el cálculo mental o escrito para operar con números naturales, fracciones, decimales y porcentajes de manera exacta o aproximada; así como para hacer conversiones de unidades de medida de masa, tiempo y temperatura, y medir de manera exacta o aproximada usando la unidad pertinente. Justifica sus procesos de resolución así como sus afirmaciones sobre las relaciones entre las cuatro operaciones y sus propiedades, basándose en ejemplos y sus conocimientos matemáticos.",
+     "desempenos": {
+      "5": [
+       "Traduce una o más acciones de comparar, igualar, repetir y repartir cantidades y de dividir una cantidad discreta en partes iguales; a expresiones aditivas y multiplicativas con números naturales y expresiones aditivas con fracciones y números decimales; al plantear y resolver problemas.",
+       "Expresa su comprensión del valor posicional en números hasta seis cifras, los múltiplos, las operaciones y sus propiedades (distributiva), así como de los decimales (hasta el centésimo) y de las operaciones de adición y sustracción de decimales o fracciones. Para esto usa diversas representaciones y lenguaje matemático.",
+       "Emplea estrategias heurísticas, de cálculo mental y escrito: exacto o aproximado y procedimientos, para realizar operaciones con fracciones, números naturales y decimales exactos. Selecciona y usa unidades convencionales (expresadas con naturales, fracciones y decimales) para medir la masa y el tiempo; y hacer conversiones.",
+       "Realiza afirmaciones sobre las relaciones entre números naturales, decimales, fracciones; así como relaciones entre operaciones y propiedades. Las justifica con varios ejemplos. Así también, justifica su proceso de resolución."
+      ],
+      "6": [
+       "Traduce una o más acciones de comparar, igualar, repetir, repartir cantidades, dividir una cantidad en partes iguales, a expresiones aditivas, multiplicativas y a potencias cuadrada y cúbica con números naturales; así como a operaciones de adición, sustracción y multiplicación de fracciones y decimales (hasta el centésimo); al plantear y resolver problemas.",
+       "Expresa su comprensión del sistema de numeración decimal con números naturales hasta seis cifras, de divisores y múltiplos, primos y compuestos, así como del valor posicional en números decimales hasta los centésimos; con lenguaje numérico y representaciones diversas. Representa de diversas formas su comprensión de la noción de fracción como operador y como cociente, así como las equivalencias entre decimales, fracciones o porcentajes usuales.",
+       "Selecciona y emplea estrategias heurísticas, estrategias de cálculo aproximado y exacto, mental o escrito y otros procedimientos, para realizar operaciones con fracciones, números naturales y decimales exactos, así como para calcular porcentajes. Mide la masa, el tiempo y la temperatura, de manera exacta o aproximada, seleccionando y usando la unidad de medida que conviene en una situación y emplea estrategias de cálculo para convertir medidas expresadas con naturales y decimales.",
+       "Justifica con varios ejemplos y sus conocimientos matemáticos, sus afirmaciones sobre la relaciones entre las cuatro operaciones y sus propiedades. Así también, justifica su proceso de resolución."
+      ]
+     }
+    }
+   }
+  },
+  "Resuelve problemas de regularidad, equivalencia y cambio": {
+   "area": "Matemática",
+   "ciclos": {
+    "III": {
+     "estandar": "Resuelve problemas que presentan equivalencias o regularidades; traduciéndolas a igualdades que contienen operaciones de adición o de sustracción; y a patrones de repetición de dos criterios perceptuales y patrones aditivos. Expresa su comprensión de las equivalencias y de cómo es un patrón, usando material concreto y diversas representaciones. Emplea estrategias, la descomposición de números, cálculos sencillos para encontrar equivalencias, o para continuar y crear patrones. Explica las relaciones que encuentra en los patrones y lo que debe hacer para mantener el “equilibrio” o la igualdad, con base en experiencias y ejemplos concretos.",
+     "desempenos": {
+      "1": [
+       "Traduce problemas de equivalencias entre dos grupos de hasta 10 objetos, regularidades con objetos, colores, diseños, sonidos o movimientos, con cantidades que aumentan de forma regular; a igualdades que contienen adiciones, a patrones de repetición o a patrones aditivos; al plantear y resolver problemas. Por ejemplo: Representa con una igualdad lo que observa en la balanza (2 + 5 = 3 + 4), en un platillo hay 2 pelotas rojas y 5 pelotas azules (del mismo tamaño) y en el otro platillo hay 3 pelotas amarillas y 4 pelotas rojas.",
+       "Expresa cómo continúa el patrón de repetición (de un criterio perceptual) y el patrón aditivo creciente hasta el 20 (de 1 en 1 y 2 en 2); expresa también su comprensión de la equivalencia. Para esto, usa lenguaje cotidiano y diversas representaciones. Por ejemplo: En una balanza de platillos, se colocan 5 cubos en el lado izquierdo y 8 cubos en el lado derecho. ¿Cuántos cubos hay que poner del lado izquierdo para lograr el equilibrio de ambos lados?",
+       "Emplea estrategias heurísticas, estrategias de cálculo como el conteo y la descomposición aditiva para encontrar equivalencias o crear, continuar y completar patrones.",
+       "Explica cómo continúa el patrón y lo que debe hacer para encontrar una equivalencia, así como, su proceso de resolución. Por ejemplo: En una balanza de platillos, se colocan 5 cubos en el lado izquierdo y 8 cubos en el lado derecho. ¿Cuántos cubos hay que poner del lado izquierdo para lograr el equilibrio de ambos lados?"
+      ],
+      "2": [
+       "Traduce equivalencias entre dos grupos de hasta 20 objetos, regularidades con objetos, diseños, sonidos o movimientos que se repiten, o con cantidades que aumentan o disminuyen de forma regular; a igualdades que contienen adición o sustracción, a patrones de repetición o a patrones aditivos; al plantear y resolver problemas..",
+       "Expresa cómo continúa el patrón de repetición (con dos criterios perceptuales) y cómo aumentan o disminuyen los números en un patrón aditivo con números de hasta 2 cifras; y su comprensión de las equivalencias e igualdades; expresa también su comprensión de las equivalencias e igualdades. Para esto, usa lenguaje cotidiano y diversas representaciones. Por ejemplo: En una balanza de platillos, se colocan 5 cubos en el lado izquierdo y 8 cubos en el lado derecho. ¿Cuántos cubos hay que poner del lado izquierdo para lograr el equilibrio de ambos lados?",
+       "Emplea estrategias heurísticas y estrategias de cálculo, de conteo o la descomposición aditiva, para encontrar equivalencias, mantener la igualdad (“equilibrio”) o crear, continuar y completar patrones. Por ejemplo: Si tú tienes tres frutas y yo cinco, ¿qué podemos hacer para que cada uno tenga el mismo número de frutas?",
+       "Explica lo que debe hacer para mantener el “equilibrio” o la igualdad; cómo continúa el patrón y las semejanzas que encuentra en dos versiones del mismo patrón, en base a ejemplos concretos. Así también, explica su proceso de resolución. Por ejemplo: Dicen “yo sé que 11 - 6 es 5, así que creo que 12 - 7 será lo mismo”, “yo necesitaría dos barras verdes para lograr la misma longitud de la barra azul”. Por ejemplo: Dicen: El collar lleva dos hojas, tres frutos secos, una concha, una y otra vez y los bloques van dos rojos, tres azules y uno blanco, una y otra vez; ambos van dos, luego tres, luego uno."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Resuelve problemas que presentan dos equivalencias, regularidades o relación de cambio entre dos magnitudes y expresiones; traduciéndolas a igualdades que contienen operaciones aditivas o multiplicativas, a tablas de valores y a patrones de repetición que combinan criterios y patrones aditivos o multiplicativos. Expresa su comprensión de la regla de formación de un patrón y del signo igual para expresar equivalencia distinguiéndolo de su uso para expresar el resultado de una operación; Así también, describe la relación de cambio entre una magnitud y otra; usando lenguaje matemático y diversas representaciones. Emplea estrategias, la descomposición de números, el cálculo mental para crear, continuar o completar patrones de repetición. Hace afirmaciones sobre patrones, la equivalencia entre expresiones y sus variaciones y las propiedades de la igualdad, las justifica con argumentos y ejemplos concretos.",
+     "desempenos": {
+      "3": [
+       "Traduce equivalencias, regularidades y cambios de una magnitud con respecto al paso del tiempo; a igualdades que contienen adiciones, sustracciones o multiplicaciones; a tablas o dibujos; o a patrones de repetición (con criterios perceptuales o de cambio de posición) o a patrones aditivos (con números de hasta 3 cifras); al plantear y resolver problemas..",
+       "Expresa su comprensión de la equivalencia y de la igualdad, representa un patrón de distinta manera, y describe el cambio de una magnitud con respecto al tiempo. Para esto usa lenguaje cotidiano y diversas representaciones. Por ejemplo: Representar el mismo patrón de diferentes maneras: triángulo, rectángulo, triángulo como ABA, ABA, ABA.",
+       "Emplea estrategias heurísticas y estrategias de cálculo como la descomposición aditiva y otras, para encontrar equivalencias, mantener la igualdad (“equilibrio”), encontrar relaciones de cambio entre dos magnitudes o continuar, completar y crear patrones.",
+       "Hace afirmaciones y explica lo que sucede al modificar las cantidades que intervienen en una relación de igualdad y cómo equiparar dos cantidades, lo que debe considerar para continuar o completar el patrón, las semejanzas que encuentra en dos versiones del mismo patrón usando ejemplos concretos. Así también, explica su proceso de resolución. Por ejemplo: si quito 2 kilos en este platillo de la balanza, se perderá el equilibrio."
+      ],
+      "4": [
+       "Traduce equivalencias (dos relacionadas), regularidades y el cambio de una magnitud con respecto de otra, identificadas en problemas; a igualdades que contienen adiciones, sustracciones, multiplicaciones o divisiones; a tablas o dibujos; a patrones de repetición (que combinan criterios perceptuales y un criterio geométrico de simetría) o a patrones aditivos y patrones aditivos o multiplicativos (con números de hasta cuatro cifras); al plantear y resolver problemas.",
+       "Expresa su comprensión de la regla de formación de un patrón, de la igualdad (con un término desconocido) y del signo igual, distinguiéndolo de su uso en el resultado de una operación; así también describe la relación de cambio de una magnitud con respecto de otra. Para esto, usa lenguaje algebraico (íconos y operaciones) y diversas representaciones.",
+       "Emplea estrategias heurísticas o estrategias de cálculo, para encontrar equivalencias, completar, crear o continuar patrones o para encontrar relaciones de cambio entre dos magnitudes.",
+       "Hace afirmaciones sobre la equivalencia entre expresiones (propiedades de la igualdad, aditiva y multiplicativa) y regularidades en sus variaciones, las relaciones de cambio entre magnitudes, así como sobre los números o elementos que siguen en un patrón, justificándolas con sus experiencias concretas. Así también, justifica sus procesos de resolución."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Resuelve problemas de equivalencias, regularidades o relaciones de cambio entre dos magnitudes o entre expresiones; traduciéndolas a ecuaciones que combinan las cuatro operaciones, a expresiones de desigualdad o a relaciones de proporcionalidad directa, y patrones de repetición que combinan criterios geométricos y cuya regla de formación se asocia a la posición de sus elementos. Expresa su comprensión del término general de un patrón, las condiciones de desigualdad expresadas con los signos > y <, así como de la relación proporcional como un cambio constante; usando lenguaje matemático y diversas representaciones. Emplea recursos, estrategias y propiedades de las igualdades para resolver ecuaciones o hallar valores que cumplen una condición de desigualdad o proporcionalidad; así como procedimientos para crear, continuar o completar patrones. Realiza afirmaciones a partir de sus experiencias concretas, sobre patrones y sus elementos no inmediatos; las justifica con ejemplos, procedimientos, y propiedades de la igualdad y desigualdad.",
+     "desempenos": {
+      "5": [
+       "Traduce datos y valores desconocidos, relaciones de equivalencias, el cambio de una magnitud con respecto de otra; a ecuaciones simples (Por ejemplo: x + a = b) con números naturales; a tablas de proporcionalidad o a la regla de formación de un patrón de repetición (que combine un criterio geométrico de simetría o traslación y un criterio perceptual) y de un patrón aditivo (de segundo orden: Por ejemplo: 13 – 15 – 18 – 22 – 27 - …); al plantear y resolver problemas.",
+       "Expresa su comprensión del significado de símbolos o letras en la ecuación y de la proporcionalidad como un cambio constante; usando lenguaje algebraico y diversas representaciones.",
+       "Emplea estrategias heurísticas, estrategias de cálculo y propiedades (por ejemplo el uso de las propiedades de la igualdad, aditivas y multiplicativas) para encontrar el valor de la incógnita en una ecuación, para hallar la regla de formación de un patrón o para encontrar valores de magnitudes proporcionales.",
+       "Elabora afirmaciones sobre los elementos no inmediatos que continúan un patrón. Las justifica con ejemplos, cálculos sencillos y propiedades de la igualdad o sus conocimientos. Así también, justifica sus procesos de resolución."
+      ],
+      "6": [
+       "Traduce equivalencias y no equivalencias (“desequilibrio”), valores desconocidos, regularidades y el cambio entre dos magnitudes, identificadas en situaciones, a ecuaciones con que contienen las cuatro operaciones y desigualdades; la proporcionalidad directa o a patrones de repetición (con criterios geométricos de traslación y giros) patrones (con y sin configuraciones puntuales) cuya regla se asocia a la posición de sus elementos y patrones aditivos o multiplicativos; al plantear y resolver problemas.",
+       "Expresa su comprensión del término general de un patrón (Por ejemplo: 2, 5, 8, 11, 14,....--> término general = triple de un número, menos 1), así como condiciones de desigualdad expresadas con los signos > y <, así como de la relación proporcional como un cambio constante; usando lenguaje algebraico y diversas representaciones.",
+       "Emplea estrategias heurísticas, estrategias de cálculo y propiedades de las igualdades para resolver ecuaciones o hallar valores que cumplen una condición de desigualdad o de proporcionalidad; así como para determinar la regla o el término general de un patrón.",
+       "Elabora afirmaciones sobre los términos no inmediatos en un patrón y sobre lo que ocurre cuando modifica cantidades que intervienen en los miembros de una desigualdad. Las justifica con ejemplos, cálculos o propiedades de la igualdad o en sus conocimientos. Así también, justifica su proceso de resolución."
+      ]
+     }
+    }
+   }
+  },
+  "Resuelve problemas de forma, movimiento y localización": {
+   "area": "Matemática",
+   "ciclos": {
+    "III": {
+     "estandar": "Resuelve problemas en los que modela las características y datos de ubicación de los objetos del entorno a formas bidimensionales y tridimensionales, sus elementos, posición y desplazamientos. Describe estas formas mediante sus elementos: número de lados, esquinas, lados curvos y rectos; número de puntas caras, formas de sus caras, usando representaciones concretas y dibujos. Así también traza y describe desplazamientos y posiciones, en cuadriculados y puntos de referencia. Emplea estrategias y procedimientos basados en la manipulación, para construir objetos y medir su longitud (ancho y largo) usando unidades no convencionales. Explica semejanzas y diferencias entre formas geométricas, así como su proceso de resolución.",
+     "desempenos": {
+      "1": [
+       "Modela objetos, sus características, datos de ubicación y recorridos; identificados en problemas; con formas bidimensionales, tridimensionales, o con cuadrículas en las que ubica puntos y hace trazos de desplazamientos.",
+       "Describe las formas bidimensionales y tridimensionales mediante sus elementos: lados, líneas rectas y curvas, caras, vértices. También traza y describe desplazamientos y posiciones, en cuadriculados y puntos de referencia. Para esto, usa lenguaje coloquial (si ruedan, se sostienen, no se sostienen tiene puntas, esquinas, etc.), expresiones espaciales (detrás de, encima de, debajo de, detrás de, dentro, fuera, en el borde), su cuerpo como punto de referencia y representaciones concretas o gráficas.",
+       "Emplea estrategias heurísticas y procedimientos de comparación para medir directamente la longitud de dos objetos con unidades no convencionales (dedos, manos, pies, pasos, brazos y objetos como clips, lápices, palillos, etc.).",
+       "Explica algunas propiedades físicas o semejanzas de los objetos; y las muestra con ejemplos concretos. Así también, explica el proceso seguido. Por ejemplo: “Los objetos con puntas no ruedan”, “Estos dos objetos tienen la misma forma (pelota y canica)”. Por ejemplo: “Los objetos con puntas no ruedan”, “Estos dos objetos tienen la misma forma (pelota y canica)”."
+      ],
+      "2": [
+       "Modela objetos, sus características, datos de ubicación y recorridos, identificados en problemas; con formas bidimensionales y tridimensionales, considerando algunos de sus elementos; o con cuadrículas en las que ubica puntos y hace trazos de desplazamientos.",
+       "Describe las formas bidimensionales y tridimensionales mediante sus elementos: número de lados, esquinas, lados curvos y rectos; número de puntas caras, formas de sus caras. También traza y describe desplazamientos y posiciones, en cuadriculados y puntos de referencia. Para esto, usa lenguaje coloquial (tiene puntas, esquinas, etc.), lenguaje direccional (Por ejemplo: “sube”, “entra”, “hacia adelante”, “hacia arriba”, “a la derecha”, y “por el borde”, “en frente de”, etc.), diferentes puntos de referencia y representaciones concretas, gráficas o simbólicas (códigos de flechas).",
+       "Emplea estrategias y procedimientos basados en la manipulación, para construir objetos y medir su longitud (ancho y largo) usando unidades no convencionales.",
+       "Explica semejanzas y diferencias entre las formas geométricas, con ejemplos concretos y con base en sus conocimientos matemáticos. Así mismo, explica el proceso seguido. Por ejemplo: Afirma que: Todas las figuras que tienen tres lados son triángulos o que una forma geométrica sigue siendo la misma aunque cambie de posición."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Resuelve problemas en los que modela características y datos de ubicación de los objetos del entorno a formas bidimensionales y tridimensionales, sus elementos, posición y desplazamientos. Describe estas formas mediante sus elementos: número de lados, esquinas, lados curvos y rectos; número de puntas caras, formas de sus caras, usando representaciones concretas y dibujos. Así también traza y describe desplazamientos en cuadriculados y posiciones, con puntos de referencia; usando lenguaje geométrico. Emplea estrategias y procedimientos basados en la manipulación, para construir objetos y medir su longitud (ancho y largo) usando unidades no convencionales. Explica semejanzas y diferencias entre formas geométricas.",
+     "desempenos": {
+      "3": [
+       "Modela características geométricas de los objetos del entorno, identificados en problemas; con formas bidimensionales y tridimensionales (cuerpos redondos y compuestos) y sus elementos; así como datos de ubicación y recorridos de objetos, a cuadrículas y croquis.",
+       "Describe la comprensión de formas bidimensionales (número de lados, vértices, eje de simetría) y tridimensionales; Traza y describe desplazamientos y posiciones. Para esto usa lenguaje geométrico, diferentes puntos de referencia y diversas representaciones concretas o gráficas.",
+       "Emplea estrategias heurísticas y procedimientos como la composición y descomposición, el doblado, el recorte, y diversos recursos para construir formas y figuras simétricas (a partir de instrucciones escritas u orales). Así mismo, usa diversas estrategias para medir de manera exacta o aproximada (estimar) la longitud (centímetro, metro), contorno de una figura, superficie (unidades patrón) y capacidad (unidades arbitrarias) de los objetos; empleando la unidad de medida, no convencional o convencional, según convenga, así como algunos instrumentos de medición.",
+       "Explica con ejemplos concretos o dibujos, algunas propiedades de las formas, su composición o descomposición; así como el proceso seguido (Por ejemplo: Todos los cuadrados se pueden formar con dos triángulos iguales)."
+      ],
+      "4": [
+       "Modela características geométricas de los objetos identificados en problemas; con formas bidimensionales (polígonos) y tridimensionales (cubos y prismas de base cuadrangular) y sus elementos. Así como datos de ubicación y desplazamientos de objetos a posiciones a cuadriculas y croquis.",
+       "Describe la comprensión de cubo, prisma de base cuadrangular y polígono a partir de reconocer elementos, y líneas paralelas y perpendiculares. Así mismo describe posiciones de objetos en el cuadriculado usando puntos de referencia, los representa en croquis. También representa de diversas formas, la traslación de una figura plana en el plano cartesiano. Todo ello lo hace usando lenguaje geométrico.",
+       "Elabora afirmaciones sobre algunas relaciones entre elementos de las formas, su desarrollo en el plano y sobre sus atributos medibles. Así mismo explica sus semejanzas y diferencias con ejemplos concretos o dibujos con base en su exploración o visualización, usando razonamiento inductivo. Así también, explica el proceso seguido. Por ejemplo:” Un cubo se puede construir con una plantilla que contenga 6 cuadrados del mismo tamaño”. “Podemos medir la superficie de la pizarra midiendo solo el largo y ancho; y multiplicando ambas cantidades”."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Resuelve problemas en los que modela características y datos de ubicación de los objetos a formas bidimensionales y tridimensionales, sus elementos, propiedades, su movimiento y ubicación en el plano cartesiano. Describe estas formas reconociendo ángulos rectos, número de lados y vértices del polígono, así como líneas paralelas y perpendiculares, identifica formas simétricas y realiza traslaciones, en cuadrículas. Así también elabora croquis, donde traza y describe desplazamientos y posiciones, usando puntos cardinales y puntos de referencia. Usa lenguaje geométrico. Emplea estrategias y procedimientos para trasladar y construir formas a través de la composición y descomposición, y para medir la longitud, superficie y capacidad de los objetos, usando unidades convencionales y no convencionales, recursos e instrumentos de medición. Elabora afirmaciones sobre las figuras compuestas; así como relaciones entre una forma tridimensional y su desarrollo en el plano; las explica con ejemplos concretos y gráficos.",
+     "desempenos": {
+      "5": [
+       "Modela características de los objetos, datos de ubicación y cambios de tamaño de los objetos, identificadas en problemas; con formas bidimensionales (cuadriláteros) o tridimensionales (prismas rectos) y sus elementos; así como ampliaciones, reducciones y reflexiones en el plano cartesiano.",
+       "Describe la comprensión del prisma recto y cuadrilátero a partir de reconocer elementos, y líneas paralelas y perpendiculares. Así mismo describe posiciones de objetos en el plano usando puntos cardinales y de referencia, los representa en croquis. También representa de diversas formas, la simetría, ampliaciones, reducciones y reflexiones de una figura plana en el plano cartesiano. Todo ello lo hace usando lenguaje geométrico.",
+       "Elabora afirmaciones sobre las relaciones entre los elementos de las formas geométricas, su"
+      ],
+      "6": [
+       "Modela características de los objetos, datos de ubicación, cambios de tamaños y movimientos identificados en problemas; con formas bidimensionales (triángulos, cuadriláteros y círculos) o tridimensionales (prismas rectos y cilindro) y sus elementos; así como a la rotación en el plano cartesiano.",
+       "Describe la comprensión del prisma, triángulo, cuadrilátero y círculo a partir de reconocer elementos, y líneas paralelas y perpendiculares. Así mismo describe posiciones de objetos en el plano usando puntos cardinales y de referencia, los representa en croquis. También representa de diversas formas, giros en cuartos y medias vueltas, traslación, y dos o más ampliaciones de una figura plana en el plano cartesiano. Todo ello lo hace usando lenguaje geométrico.",
+       "Emplea estrategias heurísticas, estrategias de cálculo y procedimientos de composición y descomposición para construir formas desde perspectivas, desarrollo de sólidos, realizar giros en el plano, así como para trazar recorridos. Usa diversas estrategias para construir ángulos, medir la longitud (cm), la superficie (m2, cm2) o la capacidad de los objetos, de manera exacta o aproximada. Realiza cálculos numéricos para hacer conversiones de medidas (unidades de longitud). Emplea la unidad de medida no convencional o convencional, según convenga, así como instrumentos, de dibujo (compás, transportador) y de medición, y diversos recursos."
+      ]
+     }
+    }
+   }
+  },
+  "Resuelve problemas de gestión de datos e incertidumbre": {
+   "area": "Matemática",
+   "ciclos": {
+    "III": {
+     "estandar": "Resuelve problemas relacionados con datos cualitativos en situaciones de su interés, recolecta datos a través de preguntas sencillas, los registra en listas o tablas de conteo simple (frecuencia) y los organiza en pictogramas horizontales y gráficos de barras simples. Lee la información contenida en estas tablas o gráficos identificando el dato o datos que tuvieron mayor o menor frecuencia y explica sus decisiones basándose en la información producida. Expresa la ocurrencia de sucesos cotidianos usando las nociones de posible o imposible y justifica su respuesta.",
+     "desempenos": {
+      "1": [
+       "Organiza datos cualitativos (por ejemplo: color de los ojos: pardos, negros; plato favorito: cebiche, arroz con pollo, etc.), en situaciones de su interés personal o de sus pares, en pictogramas horizontales (el símbolo representa una unidad) y gráficos de barras verticales simples (sin escala).",
+       "Lee la información contenida en pictogramas y gráficos de barras simples, representados con material concreto o gráfico.",
+       "Expresa la ocurrencia de acontecimientos cotidianos, usando nociones de siempre, a veces y nunca.",
+       "Recolecta datos en listas o tablas de conteo, con material concreto, realizando preguntas sencillas a sus compañeros.",
+       "Toma decisiones y las explica a partir de la información obtenida en los gráficos o pictogramas."
+      ],
+      "2": [
+       "Organiza datos cualitativos (por ejemplo: color de los ojos: pardos, negros; plato favorito: cebiche, arroz con pollo, etc.), en situaciones de su interés personal o de sus pares, en pictogramas horizontales (el símbolo representa una o dos unidades) y gráficos de barras verticales simples (sin escala).",
+       "Lee información contenida en tablas de conteo, pictogramas y gráficos de barras simples, identificando el dato o datos que obtuvieron mayor frecuencia, representados con material concreto y gráfico.",
+       "Expresa la ocurrencia de acontecimientos cotidianos, usando nociones de posible e imposible.",
+       "Recolecta datos a través de preguntas sencillas, los registra en listas o tablas de conteo simple (frecuencias).",
+       "Toma decisiones y las explica a partir de la información obtenida en el análisis de datos."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Resuelve problemas relacionados con datos cualitativos o cuantitativos (discretos) sobre un tema de estudio de recolecta datos a través de encuestas y entrevistas sencillas, registra en tablas de frecuencia simples y los representa en pictogramas, gráficos de barra simple con escala (múltiplos de diez). Interpreta información contenida en gráficos de barras simples y dobles y tablas de doble entrada, comparando frecuencias y usando el significado de la moda de un conjunto de datos; a partir de esta información y elabora algunas conclusiones y toma decisiones. Expresa la ocurrencia de sucesos cotidianos usando las nociones de seguro, más probable menos probable, justifica su respuesta.",
+     "desempenos": {
+      "3": [
+       "Elabora pictogramas verticales y horizontales (el símbolo representa más de una unidad) y gráficos de barras horizontales (simples y escala dada de 2 en 2, 5 en 5 y 10 en 10). Para esto clasifica datos cualitativos (por ejemplo: color de ojos: pardos, negros; profesión: médico, abogado, etc.) y cuantitativos discretos (por ejemplo: número de hermanos: 3, 2; cantidad de goles: 2, 4, 5, etc.), relacionados con un tema de estudio.",
+       "Interpreta información contenida en tablas de frecuencia simples, gráficos de barras o pictogramas. Expresa la ocurrencia de acontecimientos cotidianos usando nociones de seguro, posible e imposible.",
+       "Emplea procedimientos de recolección y organización de datos usando encuestas, entrevistas sencillas, tablas de frecuencia, para resolver problemas estadísticos.",
+       "Toma decisiones y elabora algunas conclusiones a partir de la información obtenida en el análisis de datos."
+      ],
+      "4": [
+       "Elabora tablas de frecuencia simples, pictogramas verticales y horizontales (cada símbolo representa más de una unidad) gráficos de barras con escala dada (múltiplos de 10). Para esto clasifica datos cualitativos (por ejemplo: color de ojos: pardos, negros; profesión: médico, abogado, etc.) y cuantitativos discretos (por ejemplo: número de hermanos: 3, 2; cantidad de goles: 2, 4, 5, etc.) relacionados con un tema de estudio y con experimentos aleatorios.",
+       "Interpreta información contenida en gráficos de barras simples y dobles, tablas de doble entrada y pictogramas, comparando frecuencias y usando el significado de la moda de un conjunto de datos; Expresa la ocurrencia de sucesos cotidianos usando las nociones de seguro, más probable, menos probable.",
+       "Recolecta datos con encuestas sencillas y entrevistas cortas con preguntas adecuadas y las registra en tablas de frecuencia simples, para resolver problemas estadísticos.",
+       "Toma decisiones y elabora algunas conclusiones a partir de la información obtenida en el análisis de datos."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Resuelve problemas relacionados con temas de estudio, en las que reconoce variables cualitativas o cuantitativas discretas, recolecta datos a través de encuestas y de diversas fuentes de información. Selecciona tablas de doble entrada, gráficos de barras dobles y gráficos de líneas, seleccionando el más adecuado para representar los datos. Usa el significado de la moda para interpretar información contenida en gráficos y en diversas fuentes de información. Realiza experimentos aleatorios, reconoce sus posibles resultados y expresa la probabilidad de un evento relacionando el número de casos favorables y el total de casos posibles. Elabora y justifica predicciones, decisiones y conclusiones, basándose en la información obtenida en el análisis de datos o en la probabilidad de un evento.",
+     "desempenos": {
+      "5": [
+       "Elabora tablas de doble entrada y gráficos de barras dobles, seleccionando el más adecuado. Para esto, reconoce variables (Por ejemplo: deportes, número de hijos, comidas) y representa datos cualitativos (Por ejemplo: vóley, tenis) y cuantitativos discretos (por ejemplo: 3, 4, 5 hijos) que debe recoger o ha obtenido en situaciones aleatorias o en temas de su interés.",
+       "Interpreta información contenida en tablas de doble entrada y gráficos de barras dobles, usando el significado de la moda y su representatividad del conjunto de datos. Expresa la ocurrencia de sucesos usando nociones de “más probables” o “menos probables”.",
+       "Recolecta datos con encuestas sencillas y entrevistas cortas con preguntas adecuadas y las registra en tablas de frecuencia simples, para resolver problemas estadísticos.",
+       "Elabora y justifica predicciones, decisiones y conclusiones, basándose en la información obtenida en el análisis de datos."
+      ],
+      "6": [
+       "Elabora tablas de frecuencia de doble entrada y gráficos de líneas seleccionando el gráfico estadístico más adecuado. Para esto, reconoce variables cualitativas (por ejemplo: color, material) y cuantitativas discretas (Por ejemplo: número de hermanos) y sus respectivos modalidades (Por ejemplo: rojo, amarillo; cuero, plástico) o valores (Por ejemplo: 1, 2, 3) que ha obtenido en un tema e estudio o en situaciones aleatorias.",
+       "Interpretar información contenida en gráficos y en diversas fuentes de información, usando el significado de la moda y expresa la probabilidad de un evento relacionando el número de casos favorables y el total de casos posibles.",
+       "Recolecta datos a través de encuestas y de diversas fuentes de información, y las registra en tablas de frecuencia simples, para resolver problemas estadísticos.",
+       "Elabora y justifica predicciones, decisiones y conclusiones, basándose en la información obtenida en el análisis de datos o en la probabilidad de un evento."
+      ]
+     }
+    }
+   }
+  },
+  "Indaga mediante métodos científicos para construir sus conocimientos": {
+   "area": "Ciencia y Tecnología",
+   "ciclos": {
+    "III": {
+     "estandar": "Indaga al explorar objetos o fenómenos, al hacer preguntas, proponer posibles respuesta y actividades para obtener información sobre las características y relaciones que establece sobre estos. Sigue un procedimiento para observar, manipular, describir y comparar sus ensayos y los utiliza para elaborar conclusiones. Expresa en forma oral, escrita o gráfica lo realizado, aprendido y las dificultades de su indagación.",
+     "desempenos": {
+      "1": [
+       "Hace preguntas acerca de hechos, fenómenos u objetos naturales y tecnológicos que explora y observa en su entorno, plantea posibles respuestas al describir sus predicciones, en base a sus experiencias.",
+       "Propone acciones para buscar información y los materiales y herramientas que necesitará para explorar y observar objetos, hechos o fenómenos, recoger datos y responder a la pregunta.",
+       "Obtiene datos a partir de la observación y exploración de objetos, hechos o fenómenos, los registra en organizadores usando dibujos, o primeras formas de escritura. Toma en cuenta las medidas de seguridad.",
+       "Describe características del hecho, fenómeno u objeto natural y tecnológico explorado u observado, para dar posibles explicaciones.",
+       "Comunica al describir lo que hizo, lo que aprendió, los logros y dificultades que tuvo en la indagación realizada de manera oral, a través de dibujos o su nivel de escritura."
+      ],
+      "2": [
+       "Hace preguntas que relacionan las características de los objetos, hechos o fenómenos que explora y observa en su entorno, plantea posibles respuestas, comparándolos con otros objetos, hechos o fenómenos.",
+       "Propone acciones para buscar información y las organiza en una secuencia de pasos para llevarlas a cabo, selecciona los materiales y herramientas que necesitará para explorar y observar objetos, hechos o fenómenos, recoger datos y responder a la pregunta.",
+       "Obtiene datos, al llevar a cabo las acciones que organizó con los materiales y herramientas seleccionadas y los registra en organizadores o los representa en dibujos, o primeras formas de escritura. Toma en cuenta las medidas de seguridad.",
+       "Compara y establece si hay diferencia entre su posible respuesta con los datos o información obtenida en su observación o experimentación y elabora sus conclusiones.",
+       "Comunica al describir los logros y dificultades que tuvo, los resultados y lo aprendido en la indagación realizada de manera oral, a través de dibujos o su nivel de escritura."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Indaga al establecer las causas de un hecho o fenómeno para formular preguntas y posibles respuestas sobre éstos en base a sus experiencias. Propone estrategias para obtener información sobre el hecho o fenómeno y sus posibles causas, registra datos, los analiza estableciendo relaciones y evidencias de causalidad. Comunica en forma oral, escrita o gráfica sus procedimientos, dificultades, conclusiones y dudas.",
+     "desempenos": {
+      "3": [
+       "Hace preguntas acerca de hechos, fenómenos u objetos naturales y tecnológicos que explora y observa en su entorno, plantea posibles respuestas al describir sus predicciones, en base a sus experiencias.",
+       "Propone un plan de acción donde describe las estrategias que le permitan comprobar la posible respuesta, selecciona herramientas, materiales y fuentes de información.",
+       "Obtiene datos cualitativos/cuantitativos con diferentes instrumentos, los registra y representa en organizadores. Considera instrucciones de seguridad.",
+       "Establece relaciones de causalidad entre los factores relacionados al problema estudiado a partir de la comparación de sus resultados con la hipótesis planteada y elabora sus conclusiones.",
+       "Comunica al describir el procedimiento, logros y dificultades que tuvo durante el desarrollo de la indagación, propone mejoras y comunica lo aprendido en forma oral y escrita, usando conocimientos científicos."
+      ],
+      "4": [
+       "Hace preguntas acerca de un hecho, fenómeno u objeto natural o tecnológico que observa y elabora una posible respuesta evidenciando la relación causa – efecto.",
+       "Propone un plan de acción donde describe las estrategias que le permitan, comprobar la posible respuesta, y que evidencian la relación entre los factores relacionados al problema, selecciona herramientas, materiales y fuentes de información.",
+       "Obtiene datos cualitativos/cuantitativos al hacer mediciones con instrumentos de medidas convencionales, los registra y representa en organizadores de acuerdo a diferentes criterios. Considera instrucciones de seguridad.",
+       "Establece relaciones de causalidad entre su posible respuesta con la interpretación de los datos cualitativos/cuantitativos obtenidos en sus observaciones y elabora sus conclusiones.",
+       "Comunica al describir el procedimiento, logros y dificultades que tuvo durante el desarrollo de la indagación, propone mejoras y comunica lo aprendido en forma oral y escrita, usando conocimientos científicos."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Indaga las causas o describe un objeto o fenómeno que identifica para formular preguntas e hipótesis en las que relaciona las variables que intervienen y que se pueden observar. Propone estrategias para observar o generar una situación controlada en la cual registra evidencias de cómo una variable independiente afecta a otra dependiente. Establece relaciones entre los datos, los interpreta y los contrasta con información confiable. Evalúa y comunica sus conclusiones y procedimientos.",
+     "desempenos": {
+      "5": [
+       "Formula preguntas acerca de las características o causas de un hecho, fenómeno u objeto natural o tecnológico que observa, identifica los factores involucradas en la relación causa-efecto para formular su hipótesis.",
+       "Propone estrategias, selecciona fuentes de información confiable, herramientas y materiales que le ayuden a observar las variables involucradas, a fin de obtener datos que confirmen o refuten su hipótesis.",
+       "Obtiene datos cualitativos/cuantitativos que evidencian la relación entre las variables, mediante el uso de materiales e instrumentos seleccionados, los registra y representa en diferentes organizadores. Sigue instrucciones para mantener la seguridad.",
+       "Compara sus hipótesis con la interpretación de los datos cualitativos/cuantitativos obtenidos en sus observaciones o experimentación así como con las fuentes de información confiables y elabora conclusiones que explican las relaciones estudiadas.",
+       "Describe el procedimiento, los logros y dificultades de su indagación, propone mejoras al mismo. Fundamenta sus conclusiones usando conocimientos científicos de manera oral, escrita o gráfica."
+      ],
+      "6": [
+       "Formula preguntas acerca de las características o causas de un hecho, fenómeno u objeto natural o tecnológico que observa, identifica las variables dependiente e independiente involucradas en la relación causa-efecto para formular su hipótesis.",
+       "Propone estrategias, selecciona fuentes de información confiable, herramientas y materiales que le ayuden a observar las variables involucradas y controlar los factores que lo pueden modificar, a fin de obtener datos que confirmen o refuten su hipótesis.",
+       "Obtiene datos cualitativos/cuantitativos que evidencian la relación entre las variables, mediante el uso de materiales e instrumentos seleccionados, los registra y representa en diferentes organizadores. Sigue instrucciones para mantener la seguridad.",
+       "Compara sus hipótesis con la interpretación de los datos cualitativos/cuantitativos obtenidos en sus observaciones o experimentación así como con las fuentes de información confiables. Describe comportamiento de las variables que se repiten (patrones) a partir de los datos obtenidos y elabora conclusiones que explican las relaciones estudiadas.",
+       "Describe el procedimiento, los logros y dificultades de su indagación, propone mejoras al mismo y explica por qué sus resultados responden a la pregunta de indagación. Fundamenta sus conclusiones usando conocimientos científicos de manera oral, escrita o gráfica."
+      ]
+     }
+    }
+   }
+  },
+  "Explica el mundo físico basándose en conocimientos sobre los seres vivos, materia y energía, biodiversidad, Tierra y universo": {
+   "area": "Ciencia y Tecnología",
+   "ciclos": {
+    "III": {
+     "estandar": "Explica, en base a sus observaciones y experiencias previas, las relaciones entre: las características de los materiales con los cambios que sufren por acción de la luz, del calor y del movimiento; la estructura de los seres vivos con sus funciones y su desarrollo; la Tierra, sus componentes y movimientos con los seres que lo habitan. Opina sobre los impactos del uso de objetos tecnológicos en relación a sus necesidades y estilo de vida.",
+     "desempenos": {
+      "1": [
+       "Describe, en base a sus observaciones y experiencias, las características y necesidades de los seres vivos y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: describe que los alimentos de su localidad nos dan energía para realizar diferentes actividades.",
+       "Establece relaciones en base a sus observaciones y experiencias, entre las actividades cotidianas con el uso de la energía y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el transporte de carga a través de animales, aparatos que funcionan con electricidad o que los alimentos se cuecen por el calor del fogón de leña.",
+       "Describe, en base a sus observaciones y experiencias, las características de los objetos y aplica estos conocimientos a situaciones cotidianas Por ejemplo: la esponja absorbe el agua y la bolsa de plástico no.",
+       "Explica, en base a sus observaciones y experiencias, que el suelo está formado por seres vivos y objetos no vivos y aplica estos conocimientos a situaciones cotidianas",
+       "Describe, en base a sus observaciones y experiencias, que el agua, aire y suelo son importantes para los seres vivos y aplica estos conocimientos a situaciones cotidianas.",
+       "Establece relaciones en base a sus observaciones y experiencias, entre el comportamiento de los seres vivos con los cambios de clima y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: cuando hace frío las aves de la costa sur de Ica vuelan hacia lugares menos fríos, como la Laguna de Parinacohas o hay más flores en Tacna durante el periodo de primavera.",
+       "Establece relaciones, en base a sus observaciones y experiencias, entre los objetos tecnológicos con su utilidad para satisfacer las necesidades de las personas y opina sobre cómo su uso impacta en él."
+      ],
+      "2": [
+       "Establece relaciones, en base a sus observaciones y experiencias, entre las partes externas de los seres vivos con sus funciones y aplica estos conocimientos a situaciones cotidianas.",
+       "Establece relaciones, en base a sus observaciones y experiencias entre las semejanzas externas de los progenitores y sus descendientes durante el desarrollo y aplica estos conocimientos a situaciones cotidianas.",
+       "Establece relaciones, en base a sus observaciones y experiencias, los cambios que experimentan los objetos con la luz, calor o movimiento que actúa sobre ellos y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño relaciona el hecho de que el chocolate que estaba en su bolsillo, se derritió por acción del calor.",
+       "Describe, en base a sus observaciones y experiencias, los cambios que sufren los objetos de acuerdo a sus características y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño describe en base a las características de los materiales, porque con el mismo golpe un vaso de vidrio se rompe mientras que un vaso de cartón solo se deforma.",
+       "Establece relaciones, en base a sus observaciones y experiencias, entre las características de los seres vivos con su hábitat y aplica estos conocimientos a situaciones cotidianas Por ejemplo: el niño da razón de que las papas nativas desarrollan sus tallos al ras del suelo como una forma de protegerse de los fuertes vientos.",
+       "Explica, en base a sus observaciones y experiencias, que el ciclo día-noche es causado por la rotación de la Tierra y que la Tierra está formada por masas de agua, aire y material sólido y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a sus observaciones y experiencias, el suelo como fuente esencial de nutrientes para muchos seres vivos y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica que hay objetos tecnológicos que transforman los productos que consume o que usa en tareas específicas y opina cómo estos objetos cambian su vida, la de su familia o el ambiente. Por ejemplo: el niño explica que el batán ayuda a convertir los granos de maíz o de trigo en harina, permitiendo el uso de estos productos en su vida familiar."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Explica, en base a evidencias documentadas con respaldo científico, las relaciones que establece entre: las fuentes de energía o sus manifestaciones con los tipos de cambio que producen en los materiales; entre las fuerzas con el movimiento de los cuerpos; la estructura de los sistemas vivos con sus funciones y su agrupación en especies; la radiación del sol con las zonas climáticas de la tierra y las adaptaciones de los seres vivos. Opina sobre los impactos de diversas tecnologías en la solución de problemas relacionados a necesidades y estilos de vida colectivas.",
+     "desempenos": {
+      "3": [
+       "Describe, en base a fuentes documentadas con respaldo científico, los órganos que conforman los sistemas de plantas y animales y aplica estos conocimientos a situaciones cotidianas.",
+       "Establece, en base a fuentes documentadas con respaldo científico, semejanzas y diferencias entre diversas especies y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica, en base a fuentes documentadas con respaldo científico, que los materiales se pueden clasificar de acuerdo a sus características físicas (duros, blandos, frágiles, etc.) y aplica estos conocimientos a situaciones cotidianas.",
+       "Establece relaciones, en base a fuentes documentadas con respaldo científico, entre el movimiento de los cuerpos con las fuerzas que pueden mover, frenar o cambiar la dirección y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a fuentes documentadas con respaldo científico, las diferentes zonas climáticas en la superficie terrestre y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que el hábitat proporciona a los organismos recursos para satisfacer sus necesidades básicas y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que las plantas necesitan aire, agua, luz, tierra y que los animales alimento, agua, aire y abrigo.",
+       "Explica, en base a fuentes documentadas con respaldo científico, que en un hábitat los seres vivos interactúan con otros seres vivos y elementos no vivos y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que los herbívoros, como el conejo, necesitan de pasto para vivir y que el pasto necesita agua y nutrientes del suelo para crecer."
+      ],
+      "4": [
+       "Establece relaciones, en base a fuentes documentadas con respaldo científico, entre los órganos y sistemas con las funciones vitales en plantas y animales y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño establece que los alimentos que consumen son transformados por el sistema digestivo en nutrientes que se distribuyen a través de la sangre a todo el organismo.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que los individuos se reproducen solo con otro de su misma especie y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que los cuerpos pueden sufrir cambios reversibles o irreversibles por acción de la energía y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño describe que un cubo de hielo se derrite por acción del calor del ambiente y que puede volver a ser un cubo de hielo si se le quita el calor colocándola en un refrigerador.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que las diferentes fuerzas pueden modificar la forma, el equilibrio o posición de los objetos y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que al tirar de un elástico este se deforma y cuando cesa esta acción, recupera su forma.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que la energía puede cambiar a otras formas y que esta sirve para diferentes propósitos y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño describe que un carro a control remoto necesita baterías, y que esta le permite moverse, producir sonido y encender sus luces.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que todos los seres vivos cumplen un rol en el ambiente que habitan y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño describe que",
+       "Explica que los objetos tecnológicos son creados por personas de diferentes ocupaciones/especialidades para satisfacer necesidades y opina sobre cómo el uso de los productos tecnológicos cambia la vida de las personas y el ambiente. Por ejemplo: el niño explica que los caballitos de totora fueron elaborados por pescadores artesanos de la Costa norte, permitiendo el consumo y comercialización de pescados de la zona o explica que los puentes son diseñados y construidos por un ingeniero civil, lo que permite a mejorar el transporte o desplazamiento de las personas. las plantas, la liebre y la lombriz cumplen funciones dentro de un ecosistema.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que las plantas y animales poseen estructuras y comportamientos adecuados al medio donde habitan y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a fuentes documentadas con respaldo científico, que las diferentes zonas climáticas se forman por la distribución de la energía del sol sobre la Tierra y su relieve y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica que los diversos objetos tecnológicos son creados para satisfacer las necesidades personales y colectivas. Por ejemplo: el niño explica que existen aparatos, como los rayos X, que ayudan a los médicos a tratar a las personas que se fracturan los huesos.",
+       "Opina, a partir de una situación los cambios que la tecnología ha generado en la forma de vivir de las personas y en el ambiente. Por ejemplo: el niño explica que los puentes colgantes permiten la comunicación entre los pueblos."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Explica, en base a evidencia con respaldo científico, las relaciones entre: propiedades o funciones macroscópicas de los cuerpos, materiales o seres vivos con su estructura y movimiento microscópico; la reproducción sexual con la diversidad genética; los ecosistemas con la diversidad de especies; el relieve con la actividad interna de la Tierra. Relaciona el descubrimiento científico o la innovación tecnológica con sus impactos. Justifica su posición frente a situaciones controversiales sobre el uso de la tecnología y el saber científico.",
+     "desempenos": {
+      "5": [
+       "Explica, en base a fuentes con respaldo científico, las diferencias entre célula animal y vegetal y que ambas cumplen funciones básicas y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que cuando se corta la piel, al cabo de unos días, esta se regenera como resultado de la reproducción de sus células.",
+       "Explica, en base fuentes con respaldo científico, que los seres vivos presentan diferentes formas de reproducción y aplica estos conocimientos a situaciones cotidianas.",
+       "Describe, en base a fuentes con respaldo científico, a través de un modelo que la materia se compone de partículas pequeñas y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño describe el por qué cuando frota un globo inflado sobre su cabello, este se pega a él.",
+       "Explica, en base a fuentes con respaldo científico, que los ecosistemas se encuentran constituidos por componentes abióticos y bióticos que se interrelacionan y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica, en base a fuentes con respaldo científico, el carácter dinámico de la estructura externa e interna de la Tierra y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica que el que hacer tecnológico progresa con el paso del tiempo como resultado de la creciente comprensión científica y su aplicación ingeniosa para resolver problemas (a los materiales, a los seres vivos, a los componentes del paisaje geográfico).",
+       "Opina respecto a la influencia del uso de los objetos tecnológicos en la comprensión de hechos y fenómenos. Por ejemplo: el niño opina sobre cómo el uso del microscopio permitió el reconocimiento e microrganismos que afectan nuestra salud."
+      ],
+      "6": [
+       "Explica, en base a fuentes con respaldo científico, que todos los organismos están hechos de células y que algunos están formados por una sola célula (las bacterias, las amebas, las levaduras) y que cada célula cumple funciones básicas o especializadas y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que los organismos que se observan en el agua de florero son organismos unicelulares, que cumplen funciones básicas.",
+       "Explica, en base a fuentes con respaldo científico, la relación entre la reproducción sexual y la diversidad dentro de una especie y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica, en base a fuentes con respaldo científico, la relación entre las características observables de los cuerpos con las fuerzas que predominan en sus átomos o moléculas (fuerzas de repulsión y cohesión) y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica, en base a fuentes con respaldo científico, la relación entre el calor y la temperatura con el movimiento molecular y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica cómo el calor que se encuentra en el extremo de una barra de metal llega hasta su otro extremo al cabo de un tiempo.",
+       "Explica, en base a fuentes con respaldo científico, que la diversidad de especies da estabilidad a los ecosistemas y aplica estos conocimientos a situaciones cotidianas. Por ejemplo: el niño explica que cuanto más biodiverso es un ecosistema resiste mejor los cambios ambientales.",
+       "Explica, en base a fuentes con respaldo científico, que la Tierra presenta una estructura dinámica interna que se evidencia en los cambios del relieve terrestre y aplica estos conocimientos a situaciones cotidianas.",
+       "Explica que algunos objetos tecnológicos y conocimientos científicos han ayudado a formular nuevas teorías que propiciaron el cambio en la forma de pensar y el estilo de vida de las personas. Por ejemplo: el niño explica cómo el uso del telescopio permitió reconocer que la Tierra no es el centro del universo.",
+       "Defiende su punto de vista respecto a un aspecto controversial generado por la producción y uso de nuevas tecnologías, la innovación tecnológica y el saber científico. Por ejemplo: el niño da razones a favor o en contra, sobre sí la instalación de antenas de telefonía en zonas pobladas podrían afectar la salud de los seres vivos."
+      ]
+     }
+    }
+   }
+  },
+  "Diseña y construye soluciones tecnológicas para resolver problemas de su entorno": {
+   "area": "Ciencia y Tecnología",
+   "ciclos": {
+    "III": {
+     "estandar": "Diseña y construye soluciones tecnológicas al establecer las causas de un problema tecnológico y proponer alternativas de solución, representa una, incluyendo las partes, a través de esquemas o dibujos y describe la secuencia de pasos para implementarla, usando herramientas y materiales seleccionados. Realiza ajustes en el proceso de construcción de la solución tecnológica. Describe el procedimiento y beneficios de la solución tecnológica, evalúa su funcionamiento según los requerimientos establecidos, y propone mejoras.",
+     "desempenos": {
+      "1": [
+       "Describe un problema personal o de su entorno, así como su alternativa de solución en base a conocimientos previos o practicas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describe lo que hará para construirla.",
+       "Lleva a cabo el procedimiento para la implementación de su alternativa de solución y realiza ensayos hasta que funcione. Usa unidades de medida no convencionales y prueba los materiales que lo ayuden en la construcción de su alternativa de solución, selecciona instrumentos y herramientas que lo ayuden a elaborarla, cumpliendo las normas de seguridad.",
+       "Describe cómo construyo su solución tecnológica, su uso, beneficios, funcionamiento, en relación a los requerimientos y los conocimientos previos o prácticas locales aplicadas, las dificultades que tuvo y propone mejoras. Por ejemplo: el estudiante menciona que al instrumento musical que construyó le cambiaría las pitas para que suene más fuerte"
+      ],
+      "2": [
+       "Describe un problema personal o de su entorno y las posibles causas que lo generan, así como su alternativa de solución en base a conocimientos previos o practicas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describe sus partes, secuencia de pasos para su implementación y selecciona los materiales según las características físicas.",
+       "Lleva a cabo el procedimiento para la implementación de su alternativa de solución y explica los cambios o ajustes para cumplir los requerimientos o mejorar el funcionamiento. Usa unidades de medida no convencionales y manipula materiales, instrumentos y herramientas según sus funciones, cumpliendo normas de seguridad.",
+       "Describe cómo construyo su solución tecnológica, su uso, beneficios, funcionamiento, en relación a los requerimientos y los conocimientos previos o prácticas locales aplicadas, las dificultades que tuvo y propone mejoras. Por ejemplo: el estudiante menciona que al instrumento musical que construyó le cambiaría las pitas para que suene más fuerte."
+      ]
+     }
+    },
+    "IV": {
+     "estandar": "Diseña y construye soluciones tecnológicas al establecer, las posibles causas, propone alternativas de solución con conocimientos científicos. Representa una de ellas, incluyendo las partes o etapas, a través de esquemas o dibujos, establece características de forma, estructura y función y explica una secuencia de pasos, para implementarla usando herramientas y materiales, verifica el funcionamiento de la solución tecnológica y realizar ajustes. Explica el procedimiento, conocimiento científico aplicado y beneficios de la solución tecnológica, evalúa su funcionamiento considerando los requerimientos establecidos y proponer mejoras.",
+     "desempenos": {
+      "3": [
+       "Determina el problema tecnológico, las causas que lo generan, propone alternativas de solución en base a conocimientos científicos o prácticas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describiendo sus partes, secuencia de pasos para su implementación y selecciona los materiales por sus características físicas.",
+       "Lleva a cabo el procedimiento para la implementación de su alternativa de solución y realiza cambios o ajustes para cumplir los requerimientos o mejorar el funcionamiento. Usa unidades de medida convencionales y manipula materiales, instrumentos y herramientas según sus funciones, cumpliendo normas de seguridad.",
+       "Verifica si la solución tecnológica cumple con los requerimientos establecidos y propone cómo mejorar su funcionamiento. Explica cómo construyó su solución tecnológica, su funcionamiento, el conocimiento científico o prácticas locales aplicadas y las dificultades superadas."
+      ],
+      "4": [
+       "Determina el problema tecnológico, las causas que lo generan, propone alternativas de solución en base a conocimientos científicos o prácticas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describiendo sus partes o etapas, la secuencia de pasos y características de forma, estructura y función de la misma. Selecciona los materiales por sus características físicas.",
+       "Lleva a cabo el procedimiento para la implementación de su alternativa de solución y realiza cambios o ajustes para cumplir los requerimientos o mejorar el funcionamiento. Usa unidades de medida convencionales y manipula materiales, instrumentos y herramientas según sus funciones, cumpliendo normas de seguridad.",
+       "Verifica si la solución tecnológica cumple con los requerimientos establecidos y propone cómo mejorar su funcionamiento. Explica cómo construyó su solución tecnológica, su funcionamiento, el conocimiento científico o prácticas locales aplicadas, las dificultades superadas y los beneficios e inconvenientes de su uso."
+      ]
+     }
+    },
+    "V": {
+     "estandar": "Diseña y construye soluciones tecnológicas al identificar las causas que lo generan, y proponer alternativas de solución en base a conocimientos científicos. Representa una de ellas incluyendo sus partes o etapas a través de esquemas o dibujos estructurados. Establece características de forma, estructura y función y explica el procedimiento, los recursos de implementación, los ejecuta usando herramientas y materiales seleccionados, verifica el funcionamiento de la solución tecnológica detectando imprecisiones y realiza ajustes para mejorarlo. Explica el procedimiento, conocimiento científico aplicado y limitaciones de la solución tecnológica, Evalúa su funcionamiento a través de pruebas considerando los requerimientos establecidos y propone mejoras. Infiere impactos de la solución tecnológica.",
+     "desempenos": {
+      "5": [
+       "Determina el problema tecnológico y las causas que lo generan, así como su alternativa de solución en base a conocimientos científicos o prácticas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describiendo sus partes o etapas, la secuencia de pasos, características de forma, estructura y función de la misma. Selecciona los materiales por sus características físicas.",
+       "Lleva a cabo su alternativa de solución, manipulando los materiales, instrumentos y herramientas según sus funciones, considerando los requerimientos establecidos y normas de seguridad. Usa unidades de medida convencionales, verifica el funcionamiento de cada parte o etapa de la solución tecnológica, y realiza ajustes o cambios necesarios.",
+       "Realiza pruebas para verificar si la solución tecnológica cumple con los requerimientos establecidos, y propone cómo mejorar su funcionamiento. Explica cómo construyó su solución tecnológica, su funcionamiento, el conocimiento científico o prácticas locales aplicadas, las dificultades superadas y los beneficios e inconvenientes de su uso."
+      ],
+      "6": [
+       "Determina el problema tecnológico y las causas que lo generan, así como su alternativa de solución en base a conocimientos científicos o prácticas locales, los requerimientos que debe cumplir y los recursos disponibles para construirlo.",
+       "Representa gráficamente su alternativa de solución con dibujos y textos, describiendo sus partes (incluyendo dimensiones) o etapas, la secuencia de pasos, características de forma, estructura y función de la misma. Selecciona los materiales por sus características físicas, incluye los recursos a utilizar, posibles costos y prevé el tiempo que le tomará realizarlo.",
+       "Lleva a cabo su alternativa de solución, manipulando los materiales, instrumentos y herramientas según sus funciones, considerando los requerimientos establecidos, normas de seguridad. Usa unidades medida convencionales, verifica el funcionamiento de cada parte o etapa de la solución tecnológica, detecta imprecisiones en las dimensiones, procedimientos, error en la selección de materiales y realiza ajustes o cambios necesarios.",
+       "Realiza pruebas para verificar si la solución tecnológica cumple con los requerimientos establecidos, y propone cómo mejorar su funcionamiento, en base a sus resultados y pruebas. Explica cómo construyó su solución tecnológica, su funcionamiento, el conocimiento científico o prácticas locales aplicadas, las dificultades superadas y los beneficios e inconvenientes de su uso. Infiere posibles impactos positivos o negativos de la solución tecnológica en diferentes contextos."
+      ]
+     }
+    }
+   }
+  }
+ }
+}

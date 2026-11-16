@@ -23,5 +23,15 @@ public record CreateUserRequest(
 
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
-        String password
-) {}
+        String password,
+
+        /** Obligatorio para alumnos: de él dependen la adaptación por edad y las métricas. */
+        Long gradoId,
+
+        /** Opcional. */
+        Long seccionId
+) {
+    public CreateUserRequest(String name, String email, String role, String password) {
+        this(name, email, role, password, null, null);
+    }
+}

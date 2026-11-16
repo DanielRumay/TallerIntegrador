@@ -35,6 +35,17 @@ public class MetricasController {
     /** Ventana por defecto cuando el cliente no especifica fechas: últimos 30 días. */
     private static final int DIAS_POR_DEFECTO = 30;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.tallerintegrador.service.metricas.HuellaCarbonoService huella;
+
+    /** Energía y carbono estimados por charla desde que arrancó el servidor (ver HuellaCarbonoService). */
+    @Operation(summary = "Huella estimada de energía y carbono por charla, con sus supuestos")
+    @PreAuthorize("hasAuthority('TEACHER') or hasAuthority('PERM_METRICAS_IA_VER')")
+    @GetMapping("/huella")
+    public ResponseEntity<Map<String, Object>> huella() {
+        return ResponseEntity.ok(huella.estimar());
+    }
+
     @Operation(summary = "Panel consolidado de todos los indicadores del pipeline de IA")
     @PreAuthorize("hasAuthority('TEACHER') or hasAuthority('PERM_METRICAS_IA_VER')")
     @GetMapping("/resumen")

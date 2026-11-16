@@ -33,10 +33,13 @@ public class AdminUserService {
     private final AuditoriaService auditoriaService;
     private final com.example.tallerintegrador.repository.ColegioRepository colegioRepository;
     private final com.example.tallerintegrador.seguridad.ContextoUsuarioService contextoUsuarioService;
+    private final CatalogoAcademicoService catalogo;
 
     /** Si es false, las cuentas nuevas se crean ya verificadas y no se exige cambiar la contraseña. */
     @Value("${app.cuentas.exigir-cambio-contrasena:false}")
     private boolean exigirCambioContrasena;
+
+    static final int MAX_ALUMNOS_POR_ASIGNACION = 500;
 
     @Value("${spring.datasource.url}")
     private String dbUrl;
@@ -56,8 +59,47 @@ public class AdminUserService {
         Long colegioId = ColegioGuard.colegioObligatorio();
         return userRepository.findByColegioId(colegioId).stream()
                 .filter(u -> u.getRol() == Rol.TEACHER || u.getRol() == Rol.STUDENT)
-                .map(u -> new UserResponseDTO(u.getId(), u.getNombre(), u.getCorreo(), u.getRol().name(), u.isCuentaBloqueada()))
+                .map(this::aDto)
                 .toList();
+    }
+
+    private UserResponseDTO aDto(Usuario u) {
+        return new UserResponseDTO(u.getId(), u.getNombre(), u.getCorreo(), u.getRol().name(), u.isCuentaBloqueada(),
+                u.getGrado() == null ? null : u.getGrado().getId(),
+                u.getGrado() == null ? null : CatalogoAcademicoService.etiqueta(u.getGrado().getNombre()),
+                u.getSeccion() == null ? null : u.getSeccion().getId(),
+                u.getSeccion() == null ? null : u.getSeccion().getNombre());
+    }
+
+    /** Un docente no tiene grado propio; un alumno nuevo no puede quedarse sin él. */
+    private void asignarGradoSiEsAlumno(Usuario nuevo, CreateUserRequest req) {
+        if (nuevo.getRol() != Rol.STUDENT) return;
+        if (req.gradoId() == null) throw new IllegalArgumentException("Elige el grado del alumno " + req.name() + ".");
+        nuevo.setGrado(catalogo.grado(req.gradoId()));
+        nuevo.setSeccion(catalogo.seccion(req.seccionId()));
+    }
+
+    public Object catalogoAcademico() {
+        return catalogo.listar();
+    }
+
+    /** Asigna grado y sección a varios alumnos de una vez; todos deben ser del colegio del administrador. */
+    @Transactional
+    public int asignarGradoSeccion(List<Long> ids, Long gradoId, Long seccionId) {
+        if (ids == null || ids.isEmpty()) throw new IllegalArgumentException("Selecciona al menos un alumno.");
+        if (ids.size() > MAX_ALUMNOS_POR_ASIGNACION) throw new IllegalArgumentException("Asigna como máximo " + MAX_ALUMNOS_POR_ASIGNACION + " alumnos a la vez.");
+        var grado = catalogo.grado(gradoId);
+        var seccion = catalogo.seccion(seccionId);
+        for (Long id : ids) {
+            Usuario alumno = cuentaGestionable(id);
+            if (alumno.getRol() != Rol.STUDENT) throw new IllegalArgumentException("Solo los alumnos tienen grado y sección.");
+            alumno.setGrado(grado);
+            alumno.setSeccion(seccion);
+            userRepository.save(alumno);
+            auditar(Accion.USUARIO_GRADO_ASIGNADO, alumno, "Grado " + CatalogoAcademicoService.etiqueta(grado.getNombre())
+                    + (seccion == null ? " sin sección" : ", sección " + seccion.getNombre()));
+        }
+        return ids.size();
     }
 
     /**
@@ -111,17 +153,12 @@ public class AdminUserService {
         nuevoUsuario.setPassword(passwordEncoder.encode(req.password()));
         nuevoUsuario.setRequiresPasswordSetup(exigirCambioContrasena);
         asignarColegioDelCreador(nuevoUsuario);
+        asignarGradoSiEsAlumno(nuevoUsuario, req);
 
         Usuario guardado = userRepository.save(nuevoUsuario);
         auditar(Accion.USUARIO_CREADO, guardado, "Cuenta " + guardado.getRol().name() + " creada");
 
-        return new UserResponseDTO(
-                guardado.getId(),
-                guardado.getNombre(),
-                guardado.getCorreo(),
-                guardado.getRol().name(),
-                guardado.isCuentaBloqueada()
-        );
+        return aDto(guardado);
     }
 
     @Transactional
@@ -149,10 +186,11 @@ public class AdminUserService {
             nuevoUsuario.setPassword(passwordEncoder.encode(req.password() != null && !req.password().trim().isEmpty() ? req.password() : "123456"));
             nuevoUsuario.setRequiresPasswordSetup(exigirCambioContrasena);
             asignarColegioDelCreador(nuevoUsuario);
+            asignarGradoSiEsAlumno(nuevoUsuario, req);
 
             Usuario guardado = userRepository.save(nuevoUsuario);
             auditar(Accion.USUARIO_CREADO, guardado, "Cuenta " + guardado.getRol().name() + " creada (carga masiva)");
-            return new UserResponseDTO(guardado.getId(), guardado.getNombre(), guardado.getCorreo(), guardado.getRol().name(), guardado.isCuentaBloqueada());
+            return aDto(guardado);
         }).toList();
     }
 

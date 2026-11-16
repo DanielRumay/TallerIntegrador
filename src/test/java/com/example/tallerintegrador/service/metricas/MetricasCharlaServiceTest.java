@@ -21,6 +21,18 @@ class MetricasCharlaServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void separaLosIndicadoresPorGrado() {
+        var filas = List.of(new MetricasCharlaService.Fila(1L, true, true, 0, null, false),
+                new MetricasCharlaService.Fila(2L, false, true, 1, null, false));
+        Map<String, Object> g = MetricasCharlaService.agrupar(List.of(sesion(1, true), sesion(2, false)), filas,
+                id -> id == 1L ? "1.° de Primaria" : "2.° de Secundaria");
+        assertEquals(2, g.size());
+        assertEquals(1, ((Map<String, Object>) g.get("1.° de Primaria")).get("alumnos"));
+        assertEquals(1, ((Map<String, Object>) ((Map<String, Object>) g.get("2.° de Secundaria")).get("recuperacion")).get("preguntas_con_repregunta"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void separaRecuperacionAyudasRepasoYCharlasAbandonadas() {
         List<MetricasCharlaService.Fila> filas = List.of(
                 new MetricasCharlaService.Fila(1L, true, true, 0, null, false),

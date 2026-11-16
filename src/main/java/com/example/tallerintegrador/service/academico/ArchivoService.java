@@ -70,6 +70,11 @@ public class ArchivoService {
         }
     }
 
+    /** El archivo tal como se subió, para leerlo completo (mapa conceptual). */
+    public java.util.Optional<com.example.tallerintegrador.entidades.mongodb.ArchivoPrompt> buscar(String archivoId) {
+        return archivoPromptRepo.findById(archivoId);
+    }
+
     public List<String> obtenerSubtemas(String archivoId) {
         return archivoPromptRepo.findById(archivoId)
                 .map(ArchivoPrompt::getSubtemas)

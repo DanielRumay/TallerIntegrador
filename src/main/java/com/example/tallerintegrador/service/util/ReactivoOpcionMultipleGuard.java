@@ -49,6 +49,53 @@ public final class ReactivoOpcionMultipleGuard {
      * exige ese margen porque una diferencia pequeña es ruido de redaccion, no una pista.
      */
     @SuppressWarnings("unchecked")
+    /**
+     * Margen que se tolera entre la correcta y la alternativa más larga de las demás. Haladyna,
+     * Downing y Rodríguez (2002) piden alternativas de largo parecido; en la prueba con material
+     * real del 15 de noviembre la correcta fue la más larga en el 58 % al 67 % de las preguntas
+     * de secundaria, cuando al azar sería un 25 %. Por eso el criterio es más estricto que el 30 %
+     * de respuestaSeDelataPorLongitud.
+     */
+    public static final double MARGEN_LARGO_CLAVE = 1.10;
+
+    /** La correcta supera en más del margen a todas las demás: un alumno la elegiría por larga. */
+    public static boolean claveDelataPorLargo(List<String> opciones, String correcta) {
+        if (opciones == null || correcta == null || opciones.size() < 3) return false;
+        String clave = sinLetra(correcta);
+        int largoClave = -1, mayorOtra = 0;
+        for (String o : opciones) {
+            if (o == null) continue;
+            String t = sinLetra(o);
+            if (largoClave < 0 && t.equalsIgnoreCase(clave)) largoClave = t.length();
+            else mayorOtra = Math.max(mayorOtra, t.length());
+        }
+        return largoClave > 0 && mayorOtra > 0 && largoClave > mayorOtra * MARGEN_LARGO_CLAVE;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static boolean claveDelataPorLargo(Map<String, Object> reactivo) {
+        Object crudo = reactivo == null ? null : reactivo.get("opciones_o_respuesta");
+        Object correcta = reactivo == null ? null : reactivo.get("respuesta_correcta");
+        if (!(crudo instanceof List<?> lista) || correcta == null) return false;
+        return claveDelataPorLargo(lista.stream().map(o -> o == null ? null : o.toString()).toList(), correcta.toString());
+    }
+
+    /** Explicación concreta para quien debe reescribir: cuánto mide cada cosa. */
+    public static String explicarLargo(List<String> opciones, String correcta) {
+        String clave = sinLetra(correcta);
+        int largoClave = clave.split("\\s+").length;
+        double otras = opciones.stream().map(ReactivoOpcionMultipleGuard::sinLetra).filter(t -> !t.equalsIgnoreCase(clave))
+                .mapToInt(t -> t.split("\\s+").length).average().orElse(0);
+        return "La alternativa correcta tiene " + largoClave + " palabras y las demás " + Math.round(otras)
+                + " en promedio: un alumno podría elegirla solo por ser la más larga, sin saber el tema (Haladyna et al., 2002). "
+                + "Empareja el largo: condensa la correcta sin perder lo que la hace correcta, o da a las incorrectas "
+                + "el mismo nivel de detalle con un error plausible. No cambies cuál es la correcta.";
+    }
+
+    private static String sinLetra(String s) {
+        return s == null ? "" : s.trim().replaceFirst("^[A-Da-d][).]\\s*", "").trim();
+    }
+
     public static boolean respuestaSeDelataPorLongitud(Map<String, Object> reactivo) {
         Object crudo = reactivo.get("opciones_o_respuesta");
         Object correcta = reactivo.get("respuesta_correcta");

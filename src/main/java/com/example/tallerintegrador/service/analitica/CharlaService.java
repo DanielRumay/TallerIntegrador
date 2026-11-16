@@ -58,10 +58,30 @@ public class CharlaService {
     private final com.example.tallerintegrador.repository.SesionCharlaRepository sesiones;
     private final com.example.tallerintegrador.service.metricas.TelemetriaIAService telemetria;
 
-    private record Lote(PlanDeCharla.Paso paso, String archivos, String tema, int cantidad) {}
+    /** Sin alumno esperando, el verificador y el corrector pueden terminar su trabajo. */
+    static final long TOPE_REVISION_ANTICIPADA_MS = 25_000;
+    static final int MINUTOS_VIGENCIA_ANTICIPADA = 30;
+    static final int ANTICIPADAS_POR_DIA = 20;
+
+    private record Lote(PlanDeCharla.Paso paso, String archivos, String tema, int cantidad, long topeMs) {}
+
+    private record Anticipada(CompletableFuture<List<Map<String, Object>>> preguntas, LocalDateTime creada) {
+        boolean vencida() { return creada.isBefore(LocalDateTime.now().minusMinutes(MINUTOS_VIGENCIA_ANTICIPADA)); }
+    }
+
+    private final Map<String, Anticipada> anticipadas = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Long, int[]> anticipadasDelDia = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** El tope diario se cuenta al terminar de generar: sin esto, pedidos simultáneos lo saltarían. */
     private final Set<Long> preparando = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.tallerintegrador.service.metricas.HuellaCarbonoService huella;
+
+    /** Banco por grado preparado al subir el material; perezoso para no crear un ciclo de beans. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.example.tallerintegrador.service.repaso.BancoCharlaService banco;
 
     public Map<String, Object> iniciar(String correo, String mongoId, boolean desafio) {
         CustodiaRondaService.AccesoAlumno acceso = exigirAlumno(correo, mongoId);
@@ -89,23 +109,105 @@ public class CharlaService {
             throw new IllegalStateException("Primero charla un poco más con Aria para abrir el desafío.");
         }
 
+        // La primera charla de la semana sale del banco del grado: al instante y distinta para cada alumno.
+        List<Map<String, Object>> preguntas = !desafio && registros.isEmpty() ? delBanco(acceso, primaria) : null;
+        if (preguntas == null && !desafio) preguntas = tomarAnticipada(acceso);
+        if (preguntas == null) preguntas = armar(acceso, correo, mongoId, desafio, primaria, registros, 0L);
+
+        Map<String, Object> salida = custodia.protegerCharla(acceso, desafio, primaria, preguntas);
+        if (huella != null) huella.charlaEntregada();
+        salida.put("etapa", primaria ? "PRIMARIA" : "SECUNDARIA");
+        salida.put("ciclo", perfil.ciclo());
+        salida.put("desafio", desafio);
+        return salida;
+    }
+
+    private List<Map<String, Object>> delBanco(CustodiaRondaService.AccesoAlumno acceso, boolean primaria) {
+        if (banco == null) return null;
+        try {
+            Random azar = new Random();
+            List<Map<String, Object>> salida = banco.tomar(acceso.semanaId(), banco.gradoDe(acceso.usuarioId()),
+                    PlanDeCharla.armar(primaria, null, azar), azar);
+            return salida == null || salida.size() < MINIMO_PREGUNTAS ? null : salida;
+        } catch (RuntimeException e) {
+            log.warn("[CHARLA] El banco no sirvió; se genera en el momento: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<Map<String, Object>> armar(CustodiaRondaService.AccesoAlumno acceso, String correo, String mongoId, boolean desafio,
+                                            boolean primaria, List<DominioConceptoAlumno> registros, long topeMs) {
         List<PlanDeCharla.Paso> plan = desafio
                 ? PlanDeCharla.desafio(primaria)
                 : PlanDeCharla.armar(primaria, dominioMedio(registros), new Random());
         String archivos = alcance.ampliarASemana(mongoId);
         String tema = temaPara(acceso.semanaId(), registros);
 
-        List<Map<String, Object>> preguntas = generar(plan, archivos, tema, correo, acceso.vuelta());
-        if (!desafio) agregarRepaso(preguntas, acceso, correo);
+        List<Map<String, Object>> preguntas = generar(plan, archivos, tema, correo, acceso.vuelta(), topeMs);
+        if (!desafio) agregarRepaso(preguntas, acceso, correo, topeMs);
         if (preguntas.size() < MINIMO_PREGUNTAS) {
             throw new IllegalStateException("Aria no pudo preparar la charla. Inténtalo de nuevo.");
         }
+        return preguntas;
+    }
 
-        Map<String, Object> salida = custodia.protegerCharla(acceso, desafio, primaria, preguntas);
-        salida.put("etapa", primaria ? "PRIMARIA" : "SECUNDARIA");
-        salida.put("ciclo", perfil.ciclo());
-        salida.put("desafio", desafio);
-        return salida;
+    /**
+     * Prepara la siguiente charla mientras el alumno mira su semana. No crea la ronda: esta nace
+     * al empezar, así que una charla preparada y no usada no cuenta como iniciada ni como
+     * abandonada. Las preguntas se quedan en el servidor y caducan a la media hora.
+     */
+    public void anticipar(String correo, String mongoId) {
+        CustodiaRondaService.AccesoAlumno acceso = exigirAlumno(correo, mongoId);
+        anticipadas.values().removeIf(Anticipada::vencida);
+        String clave = claveAnticipada(acceso);
+        if (anticipadas.containsKey(clave) || preparando.contains(acceso.usuarioId())) return;
+        if (rondas.countByUsuarioIdAndCreadaAfterAndClaseIn(acceso.usuarioId(), LocalDate.now().atStartOfDay(),
+                List.of(RondaCustodiada.Clase.CHARLA, RondaCustodiada.Clase.DESAFIO)) >= CHARLAS_POR_DIA) return;
+        // Si la primera charla saldrá del banco, prepararla aparte sería gastar IA dos veces.
+        if (banco != null && dominios.deSemana(acceso.usuarioId(), acceso.semanaId()).isEmpty()) {
+            PerfilAudiencia p = audiencia.resolver(correo, mongoId);
+            if (banco.alcanzaPara(acceso.semanaId(), banco.gradoDe(acceso.usuarioId()),
+                    PlanDeCharla.armar(p.esConocido() && !p.secundaria(), null, new Random(0)))) return;
+        }
+        if (!hayCupoParaAnticipar(acceso.usuarioId())) return;
+
+        CompletableFuture<List<Map<String, Object>>> futuro = new CompletableFuture<>();
+        if (anticipadas.putIfAbsent(clave, new Anticipada(futuro, LocalDateTime.now())) != null) return;
+        futuro.whenComplete((listas, error) -> { if (error != null) anticipadas.remove(clave); });
+        ContextoAsincrono.runAsync(() -> {
+            try {
+                PerfilAudiencia perfil = audiencia.resolver(correo, mongoId);
+                futuro.complete(armar(acceso, correo, mongoId, false, perfil.esConocido() && !perfil.secundaria(),
+                        dominios.deSemana(acceso.usuarioId(), acceso.semanaId()), TOPE_REVISION_ANTICIPADA_MS));
+            } catch (RuntimeException e) {
+                log.warn("[CHARLA] No se pudo anticipar la charla: {}", e.getMessage());
+                futuro.completeExceptionally(e);
+            }
+        });
+    }
+
+    private static String claveAnticipada(CustodiaRondaService.AccesoAlumno acceso) {
+        return acceso.usuarioId() + ":" + acceso.semanaId();
+    }
+
+    /** Entrar y salir de una semana no debe poder gastar IA sin límite. */
+    private boolean hayCupoParaAnticipar(Long usuarioId) {
+        int hoy = LocalDate.now().getDayOfYear();
+        int[] cuenta = anticipadasDelDia.compute(usuarioId, (u, previa) ->
+                previa == null || previa[0] != hoy ? new int[]{hoy, 1} : new int[]{hoy, previa[1] + 1});
+        return cuenta[1] <= ANTICIPADAS_POR_DIA;
+    }
+
+    /** Si la preparación falló o caducó, la charla se genera en el momento, como siempre. */
+    private List<Map<String, Object>> tomarAnticipada(CustodiaRondaService.AccesoAlumno acceso) {
+        Anticipada lista = anticipadas.remove(claveAnticipada(acceso));
+        if (lista == null || lista.vencida()) return null;
+        try {
+            return lista.preguntas().join();
+        } catch (RuntimeException e) {
+            log.warn("[CHARLA] La charla anticipada no sirvió: {}", e.getMessage());
+            return null;
+        }
     }
 
     public Map<String, Object> estado(String correo, String mongoId) {
@@ -155,13 +257,13 @@ public class CharlaService {
     }
 
     private List<Map<String, Object>> generar(List<PlanDeCharla.Paso> plan, String archivos, String tema,
-                                              String correo, int vuelta) {
+                                              String correo, int vuelta, long topeMs) {
         Map<PlanDeCharla.Paso, Integer> grupos = new LinkedHashMap<>();
         plan.forEach(p -> grupos.merge(p, 1, Integer::sum));
 
         Map<PlanDeCharla.Paso, CompletableFuture<List<Map<String, Object>>>> tareas = new LinkedHashMap<>();
         grupos.forEach((paso, cantidad) ->
-                tareas.put(paso, enParalelo(new Lote(paso, archivos, tema, cantidad), correo, vuelta)));
+                tareas.put(paso, enParalelo(new Lote(paso, archivos, tema, cantidad, topeMs), correo, vuelta)));
 
         Map<PlanDeCharla.Paso, Deque<Map<String, Object>>> listos = new HashMap<>();
         tareas.forEach((paso, tarea) -> listos.put(paso, new ArrayDeque<>(tarea.join())));
@@ -193,7 +295,7 @@ public class CharlaService {
     private List<Map<String, Object>> generarLote(Lote lote, String correo, int vuelta) {
         PlanDeCharla.Paso paso = lote.paso();
         Map<String, Object> generado = orquestador.generarEvaluacion(lote.tema(), lote.archivos(), paso.tipo(),
-                paso.bloom(), "STRUCTURED_OUTPUT", lote.cantidad(), correo, vuelta);
+                paso.bloom(), "STRUCTURED_OUTPUT", lote.cantidad(), correo, vuelta, lote.topeMs());
         anotarConsumo(generado, paso);
         Object json = generado.get("preguntas_json");
         Object lista = json instanceof Map<?, ?> m ? m.get("preguntas") : json;
@@ -222,7 +324,7 @@ public class CharlaService {
     }
 
     /** Trae una pregunta de un concepto de otra semana que no se practica hace días. */
-    private void agregarRepaso(List<Map<String, Object>> preguntas, CustodiaRondaService.AccesoAlumno acceso, String correo) {
+    private void agregarRepaso(List<Map<String, Object>> preguntas, CustodiaRondaService.AccesoAlumno acceso, String correo, long topeMs) {
         if (preguntas.size() < PlanDeCharla.TOTAL) return;
         List<Object[]> candidatos = dominios.paraRepaso(acceso.usuarioId(), acceso.semanaId(),
                 LocalDateTime.now().minusDays(DIAS_PARA_REPASO), PageRequest.of(0, 1));
@@ -235,7 +337,7 @@ public class CharlaService {
         if (archivos.isBlank()) return;
         try {
             List<Map<String, Object>> repaso = generarLote(new Lote(new PlanDeCharla.Paso(PlanDeCharla.OM, "Comprender"),
-                    archivos, concepto, 1), correo, 0);
+                    archivos, concepto, 1, topeMs), correo, 0);
             if (!repaso.isEmpty()) {
                 repaso.get(0).put("repaso", true);
                 preguntas.set(preguntas.size() - 1, repaso.get(0));
@@ -267,16 +369,18 @@ public class CharlaService {
     }
 
     static Map<String, Object> filaConcepto(List<DominioConceptoAlumno> lista) {
-        boolean evidenciaAlta = lista.stream().anyMatch(d -> NIVELES_ALTOS.contains(d.getNivelBloom())
-                && d.getProbabilidadDominio() >= UMBRAL_DOMINADO);
-        int observaciones = lista.stream().mapToInt(DominioConceptoAlumno::getObservaciones).sum();
-        boolean dominado = evidenciaAlta && observaciones >= OBSERVACIONES_DOMINADO;
-        double medio = lista.stream().mapToDouble(DominioConceptoAlumno::getProbabilidadDominio).average().orElse(0);
-        int porcentaje = dominado ? 100 : Math.min(84, (int) Math.round(medio * 100));
+        NivelDeLogro.Evaluacion logro = NivelDeLogro.evaluar(lista, LocalDateTime.now());
+        boolean dominado = logro.alcanzado();
+        int porcentaje = dominado ? 100 : Math.min(84, (int) Math.round(logro.probabilidad() * 100));
         Map<String, Object> fila = new LinkedHashMap<>();
         fila.put("concepto", etiqueta(lista.get(0)));
         fila.put("porcentaje", porcentaje);
         fila.put("estado", dominado ? "DOMINADO" : porcentaje >= 60 ? "CASI" : "EN_CAMINO");
+        fila.put("logro", logro.logro().name());
+        fila.put("observaciones", logro.observaciones());
+        fila.put("nivelBloomMaximo", logro.nivelBloomMaximo());
+        fila.put("dominioMaximo", logro.dominioMaximo());
+        fila.put("diasConEvidencia", logro.diasConEvidencia());
         return fila;
     }
 

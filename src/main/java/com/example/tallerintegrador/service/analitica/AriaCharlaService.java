@@ -38,7 +38,8 @@ public class AriaCharlaService {
 
                 Escribe UNA repregunta socrática de máximo %d palabras, en español y de tú. Hazle pensar en
                 por qué su respuesta no encaja. No digas la respuesta correcta, no la copies ni la parafrasees,
-                y no digas qué alternativa elegir. Responde solo con la frase, sin comillas.
+                no digas qué alternativa elegir y no señales ninguna por su letra o su posición.
+                Responde solo con la frase, sin comillas.
                 """.formatted(personalidad(audiencia), audiencia.descripcion(), enunciado,
                 opciones == null || opciones.isEmpty() ? "(respuesta libre)" : String.join(" | ", opciones),
                 correcta, concepto == null || concepto.isBlank() ? "el tema de la semana" : concepto,

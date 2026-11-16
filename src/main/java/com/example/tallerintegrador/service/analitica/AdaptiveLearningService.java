@@ -343,7 +343,7 @@ public class AdaptiveLearningService {
                         Long cursoId = semana.getCurso() != null ? semana.getCurso().getId() : null;
                         conocimientoBktService.actualizar(usuario.getId(), cursoId,
                                 semana != null ? semana.getId() : null,
-                                concepto.trim(), pyr.nivelBloom(), pyr.esCorrecta());
+                                concepto.trim(), pyr.nivelBloom(), pyr.esCorrecta(), pyr.tipoPregunta());
                     }
                 }
             }

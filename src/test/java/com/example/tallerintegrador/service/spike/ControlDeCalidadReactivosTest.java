@@ -34,6 +34,13 @@ import static org.mockito.Mockito.when;
  */
 class ControlDeCalidadReactivosTest {
 
+    @org.junit.jupiter.api.Test
+    void recuperaLasTildesQueElMaterialSiEscribe() {
+        var tildes = ControlDeCalidadReactivos.tildesDelMaterial("La oración y su núcleo. El término año. Termino la tarea y el término.");
+        assertThat(ControlDeCalidadReactivos.conTildes("Oracion con nucleo en el año", tildes)).isEqualTo("Oración con núcleo en el año");
+        assertThat(ControlDeCalidadReactivos.conTildes("el termino", tildes)).isEqualTo("el termino");
+    }
+
     private ComiteDePreguntasService comite;
     private CorrectorEstiloAgent corrector;
     private com.example.tallerintegrador.agents.preguntas.VerificadorDeLote verificador;
@@ -393,5 +400,150 @@ class ControlDeCalidadReactivosTest {
                 PerfilAudiencia.desdeNombreGrado("5to Año de Secundaria"));
 
         verify(comite).revisarLote(any(), any(), any(), contains("ciclo VII"), any());
+    }
+
+    // ── Fase 3: resolvedor ciego y redacción por grado ─────────────────────────────
+
+    private Map<String, Object> tacito() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enunciado", "¿Cuál completa la oración con un sujeto tácito? ____ corrieron por el patio.");
+        m.put("opciones_o_respuesta", List.of("A) Ellos hoy día", "B) Esos niños hoy", "C) Aquellos alumnos", "D) Los niños saltan"));
+        m.put("respuesta_correcta", "C) Aquellos alumnos");
+        return m;
+    }
+
+    private com.example.tallerintegrador.agents.preguntas.ResolvedorCiego resolvedorQueElige(int... elecciones) {
+        var r = mock(com.example.tallerintegrador.agents.preguntas.ResolvedorCiego.class);
+        List<com.example.tallerintegrador.agents.preguntas.ResolvedorCiego.Resolucion> lista = new ArrayList<>();
+        for (int i = 0; i < elecciones.length; i++) {
+            lista.add(new com.example.tallerintegrador.agents.preguntas.ResolvedorCiego.Resolucion(i + 1, elecciones[i], elecciones[i] > 0, "motivo"));
+        }
+        when(r.resolver(anyString())).thenReturn(Result.<com.example.tallerintegrador.agents.preguntas.ResolvedorCiego.Resoluciones>builder()
+                .content(new com.example.tallerintegrador.agents.preguntas.ResolvedorCiego.Resoluciones(lista)).build());
+        return r;
+    }
+
+    @Test
+    @DisplayName("Caso real: el resolvedor ciego descarta la pregunta de sujeto tácito con la clave equivocada")
+    void resolvedorDescartaClaveEquivocada() {
+        ReflectionTestUtils.setField(control, "comiteHabilitado", false);
+        ReflectionTestUtils.setField(control, "resolvedorHabilitado", true);
+        // Resolviendo sin la clave, ninguna alternativa es un sujeto tácito.
+        ReflectionTestUtils.setField(control, "resolvedor", resolvedorQueElige(0, 1));
+        List<Object> preguntas = new ArrayList<>(List.of(tacito(), reactivo("¿Qué palabra nombra a una persona, animal o cosa?")));
+
+        var resumen = control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Aplicar");
+
+        assertThat(resumen.descartados()).isEqualTo(1);
+        assertThat(preguntas).hasSize(1);
+        assertThat(String.valueOf(((Map<?, ?>) preguntas.get(0)).get("enunciado"))).contains("persona");
+    }
+
+    @Test
+    @DisplayName("Si el resolvedor coincide con la clave, la pregunta se queda")
+    void resolvedorCoincide() {
+        ReflectionTestUtils.setField(control, "comiteHabilitado", false);
+        ReflectionTestUtils.setField(control, "resolvedor", resolvedorQueElige(3, 1));
+        List<Object> preguntas = new ArrayList<>(List.of(tacito(), reactivo("¿Qué palabra nombra a una persona, animal o cosa?")));
+
+        assertThat(control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Aplicar").descartados()).isZero();
+    }
+
+    @Test
+    void ubicaLaClaveConOSinEtiqueta() {
+        Map<String, Object> r = tacito();
+        assertThat(control.indiceDeLaClave(r, "OPCION_MULTIPLE")).isEqualTo(3);
+        r.put("respuesta_correcta", "aquellos alumnos");
+        assertThat(control.indiceDeLaClave(r, "OPCION_MULTIPLE")).isEqualTo(3);
+        assertThat(control.indiceDeLaClave(r, "ABIERTA")).isZero();
+    }
+
+    private com.example.tallerintegrador.agents.preguntas.RedactorPorGrado redactorQueDevuelve(String enunciado, List<String> opciones) {
+        var r = mock(com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.class);
+        when(r.redactar(anyString())).thenReturn(Result.<com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones>builder()
+                .content(new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones(List.of(
+                        new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redaccion(1, enunciado, opciones, "frases más cortas"))))
+                .build());
+        return r;
+    }
+
+    private Map<String, Object> sustantivo() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enunciado", "¿Cuál de las siguientes categorías gramaticales corresponde a la palabra que designa a las personas, animales u objetos?");
+        m.put("opciones_o_respuesta", List.of("A) El sustantivo común", "B) El verbo conjugado"));
+        m.put("respuesta_correcta", "A) El sustantivo común");
+        return m;
+    }
+
+    @Test
+    @DisplayName("En dos etapas, el redactor escribe para el grado y la clave sigue a su alternativa")
+    void dosEtapasRedactaParaElGrado() {
+        ReflectionTestUtils.setField(control, "comiteHabilitado", false);
+        ReflectionTestUtils.setField(control, "modoGeneracion", "dos-etapas");
+        ReflectionTestUtils.setField(control, "redactor", redactorQueDevuelve(
+                "¿Qué clase de palabra sirve para nombrar a las personas, a los animales y a las cosas?",
+                List.of("A) El sustantivo común, como mesa", "B) El verbo conjugado, como corre")));
+        List<Object> preguntas = new ArrayList<>(List.of(sustantivo()));
+
+        var resumen = control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Comprender",
+                PerfilAudiencia.desdeNombreGrado("3.° de Primaria"));
+
+        Map<?, ?> r = (Map<?, ?>) preguntas.get(0);
+        assertThat(resumen.corregidos()).isEqualTo(1);
+        assertThat(String.valueOf(r.get("enunciado"))).startsWith("¿Qué clase de palabra");
+        assertThat(r.get("respuesta_correcta")).isEqualTo("A) El sustantivo común, como mesa");
+        verify(corrector, never()).corregir(anyString());
+    }
+
+    @Test
+    @DisplayName("En dos etapas, si el redactor reordena las alternativas se conserva la primera etapa")
+    void dosEtapasNoAceptaReordenar() {
+        ReflectionTestUtils.setField(control, "comiteHabilitado", false);
+        ReflectionTestUtils.setField(control, "modoGeneracion", "dos-etapas");
+        ReflectionTestUtils.setField(control, "redactor", redactorQueDevuelve(
+                "¿Qué clase de palabra sirve para nombrar a las personas, a los animales y a las cosas?",
+                List.of("A) El verbo conjugado", "B) El sustantivo común")));
+        List<Object> preguntas = new ArrayList<>(List.of(sustantivo()));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Comprender", PerfilAudiencia.desdeNombreGrado("3.° de Primaria"));
+
+        assertThat(String.valueOf(((Map<?, ?>) preguntas.get(0)).get("enunciado"))).startsWith("¿Cuál de las siguientes");
+    }
+
+    @Test
+    void reconoceAlternativasEnSuSitio() {
+        assertThat(ControlDeCalidadReactivos.mismasPosiciones(
+                List.of("A) El sujeto expreso", "B) El predicado verbal"),
+                List.of("A) El sujeto que sí se escribe", "B) El predicado con verbo"))).isTrue();
+        assertThat(ControlDeCalidadReactivos.mismasPosiciones(
+                List.of("A) El sujeto expreso", "B) El predicado verbal"),
+                List.of("A) El predicado verbal", "B) El sujeto expreso"))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Con tiempo de sobra, lo que quedó bajo el umbral recibe una segunda vuelta con la medición, y gana la más legible")
+    void segundaVueltaConMedicion() {
+        ReflectionTestUtils.setField(control, "comiteHabilitado", false);
+        ReflectionTestUtils.setField(control, "modoGeneracion", "dos-etapas");
+        var r = mock(com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.class);
+        var primera = new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redaccion(1,
+                "¿Cuál categoría gramatical corresponde a la palabra que designa a las personas, animales u objetos?",
+                List.of("A) El sustantivo común", "B) El verbo conjugado"), "primera");
+        var segunda = new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redaccion(1,
+                "¿Qué palabra nombra a las personas, los animales y las cosas?",
+                List.of("A) El sustantivo común", "B) El verbo conjugado"), "segunda");
+        when(r.redactar(anyString()))
+                .thenReturn(Result.<com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones>builder()
+                        .content(new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones(List.of(primera))).build())
+                .thenReturn(Result.<com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones>builder()
+                        .content(new com.example.tallerintegrador.agents.preguntas.RedactorPorGrado.Redacciones(List.of(segunda))).build());
+        ReflectionTestUtils.setField(control, "redactor", r);
+        List<Object> preguntas = new ArrayList<>(List.of(sustantivo()));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Comprender", PerfilAudiencia.desdeNombreGrado("3.° de Primaria"), 30_000);
+
+        verify(r, org.mockito.Mockito.times(2)).redactar(anyString());
+        verify(r).redactar(contains("REVISIÓN"));
+        assertThat(String.valueOf(((Map<?, ?>) preguntas.get(0)).get("enunciado"))).isEqualTo("¿Qué palabra nombra a las personas, los animales y las cosas?");
     }
 }

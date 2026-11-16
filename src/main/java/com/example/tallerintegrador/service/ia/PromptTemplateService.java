@@ -64,7 +64,7 @@ public class PromptTemplateService {
           "enunciado": "texto de la pregunta o parrafo con errores aqui",
           "opciones_o_respuesta": ["A) opcion1", "B) opcion2", "C) opcion3", "D) opcion4"],
           "respuesta_correcta": "texto exacto de la opcion correcta, lista de correcciones o rubrica para preguntas abiertas",
-          "justificacion_pregunta": "explicacion en una sola linea sin saltos",
+          "justificacion_pregunta": "en una sola linea sin saltos, dirigida al estudiante: por que esa respuesta es correcta. No hables del alumno, de la tarea ni de lo que la pregunta requiere",
           "competencia_cneb": "nombre exacto de la competencia del MARCO CURRICULAR a la que contribuye esta pregunta (si no hay marco, omitir)",
           "concepto": "el concepto o subtema PUNTUAL que esta pregunta evalua, en 2 a 5 palabras (ej. 'Fotosintesis', 'Elementos de la comunicacion', 'Ecuaciones de primer grado'). NUNCA el nombre del curso completo ni el titulo general del material: debe ser lo bastante especifico para que, si el alumno falla varias preguntas con el mismo concepto, quede claro que ES ESE subtema puntual el que no domina.",
           "prompt_imagen": "descripcion ultra detallada para generar una imagen (solo requerido si el tipo es VISUAL_QUIZ, de lo contrario omitir o dejar vacio)"
@@ -125,12 +125,14 @@ public class PromptTemplateService {
                         java.util.List<String> preguntasEvitar, PerfilAudiencia audiencia) {
         PerfilAudiencia a = audiencia == null ? PerfilAudiencia.GENERAL : audiencia;
         nivelBloom = nivelParaElTipo(tipoPregunta, nivelBloom);
-        return switch (tecnica) {
+        String prompt = switch (tecnica) {
             case FEW_SHOT          -> fewShot(tipoPregunta, nivelBloom, dificultad, texto, cantidad, preguntasEvitar, a);
             case CHAIN_OF_THOUGHT  -> chainOfThought(tipoPregunta, nivelBloom, dificultad, texto, cantidad, preguntasEvitar, a);
             case STRUCTURED_OUTPUT -> structuredOutput(tipoPregunta, nivelBloom, dificultad, texto, cantidad, preguntasEvitar, a);
             default -> throw new IllegalArgumentException("Técnica no válida: " + tecnica);
         };
+        // El dominio de TIMSS y el desempeño del CNEB: ver DominioCognitivo.
+        return prompt + DominioCognitivo.instruccion(nivelBloom);
     }
 
     public String build(String tecnica, String tipoPregunta, String nivelBloom, String dificultad, String texto, int cantidad, java.util.List<String> preguntasEvitar) {

@@ -48,7 +48,16 @@ public class VocabularioFrecuente {
     /** Palabras del texto fuera del vocabulario esperado para el ciclo; vacío si el ciclo es desconocido. */
     public List<String> rarasPara(String texto, String ciclo, String material) {
         Integer corte = ciclo == null ? null : CORTE_POR_CICLO.get(ciclo);
-        if (corte == null || texto == null || rango.isEmpty()) return List.of();
+        return corte == null ? List.of() : fueraDe(corte, texto, material);
+    }
+
+    /** Palabras que no están en la lista de frecuencias ni aparecen en el material. */
+    public List<String> desconocidasPara(String texto, String material) {
+        return fueraDe(Integer.MAX_VALUE - 1, texto, material);
+    }
+
+    private List<String> fueraDe(int corte, String texto, String material) {
+        if (texto == null || rango.isEmpty()) return List.of();
         String enMaterial = material == null ? "" : normalizar(material);
         LinkedHashSet<String> raras = new LinkedHashSet<>();
         Matcher m = PALABRA.matcher(texto);

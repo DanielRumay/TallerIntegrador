@@ -21,9 +21,11 @@ import java.util.stream.Collectors;
  * Lo que se evaluaba quedaba a criterio del modelo. Este bloque le entrega las competencias del
  * area del curso, con los desempenos del grado exacto del alumno.
  *
- * DE DONDE SALE. cneb/secundaria.json se genero del Programa Curricular de Educacion Secundaria
- * del Minedu; no se redacto a mano, porque una norma parafraseada deja de ser la norma. Solo
- * trae secundaria y las competencias que se pueden evaluar con reactivos escritos.
+ * DE DONDE SALE. cneb/secundaria.json y cneb/primaria.json se generaron de los Programas
+ * Curriculares de Educacion Secundaria y Primaria del Minedu (2016); no se redactaron a mano,
+ * porque una norma parafraseada deja de ser la norma. Solo traen las competencias que se pueden
+ * evaluar con reactivos escritos. En primaria, Personal Social reune lo que en secundaria se
+ * reparte entre Ciencias Sociales y Desarrollo Personal.
  *
  * TRES EJES SEPARADOS. El marco dice QUE se espera del grado, Bloom cuanta exigencia cognitiva
  * tiene el reactivo y la audiencia en que lenguaje se escribe. El contenido sale solo del
@@ -50,15 +52,27 @@ public class MarcoCneb {
     record Programa(String fuente, Map<String, Competencia> competencias) {}
 
     private final Map<String, Competencia> competencias;
+    private final Map<String, Competencia> competenciasPrimaria;
 
     public MarcoCneb() {
-        Map<String, Competencia> cargadas = Map.of();
-        try (InputStream in = new ClassPathResource("cneb/secundaria.json").getInputStream()) {
-            cargadas = new ObjectMapper().readValue(in, Programa.class).competencias();
+        this.competencias = cargar("cneb/secundaria.json");
+        this.competenciasPrimaria = cargar("cneb/primaria.json");
+    }
+
+    private static Map<String, Competencia> cargar(String ruta) {
+        try (InputStream in = new ClassPathResource(ruta).getInputStream()) {
+            return new LinkedHashMap<>(new ObjectMapper().readValue(in, Programa.class).competencias());
         } catch (Exception e) {
-            log.warn("[CNEB] No se pudo cargar el programa curricular: {}", e.getMessage());
+            log.warn("[CNEB] No se pudo cargar {}: {}", ruta, e.getMessage());
+            return new LinkedHashMap<>();
         }
-        this.competencias = new LinkedHashMap<>(cargadas);
+    }
+
+    /** En primaria, historia, geografia, economia y desarrollo personal son una sola area. */
+    static String areaPrimaria(String areaSecundaria) {
+        if (areaSecundaria == null) return null;
+        if (areaSecundaria.equals("Ciencias Sociales") || areaSecundaria.startsWith("Desarrollo Personal")) return "Personal Social";
+        return areaSecundaria;
     }
 
     /** Area curricular segun el nombre del curso, o null si no se reconoce. */
@@ -83,12 +97,14 @@ public class MarcoCneb {
 
     /** Bloque para el prompt, o vacio si no hay marco aplicable a este curso y grado. */
     public String instruccion(String nombreCurso, PerfilAudiencia audiencia) {
-        if (audiencia == null || !audiencia.esConocido() || !audiencia.secundaria()) return "";
-        String area = areaDe(nombreCurso);
+        if (audiencia == null || !audiencia.esConocido()) return "";
+        boolean primaria = !audiencia.secundaria();
+        String area = primaria ? areaPrimaria(areaDe(nombreCurso)) : areaDe(nombreCurso);
         if (area == null) return "";
+        Map<String, Competencia> programa = primaria ? competenciasPrimaria : competencias;
 
         String clave = String.valueOf(audiencia.grado());
-        Map<String, Competencia> delArea = competencias.entrySet().stream()
+        Map<String, Competencia> delArea = programa.entrySet().stream()
                 .filter(e -> area.equals(e.getValue().area()))
                 .filter(e -> e.getValue().ciclos().containsKey(audiencia.ciclo()))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
@@ -97,7 +113,7 @@ public class MarcoCneb {
         boolean conEstandar = delArea.size() <= MAX_COMPETENCIAS_CON_ESTANDAR;
         StringBuilder sb = new StringBuilder("MARCO CURRICULAR (Currículo Nacional del Perú): área de ")
                 .append(area).append(", ciclo ").append(audiencia.ciclo()).append(", ")
-                .append(audiencia.grado()).append(".° de secundaria.\n")
+                .append(audiencia.grado()).append(primaria ? ".° de primaria.\n" : ".° de secundaria.\n")
                 .append("Cada reactivo debe contribuir a una de estas competencias, con la exigencia propia de este grado. "
                         + "Escribe su nombre exacto en 'competencia_cneb'.\n");
         delArea.forEach((nombre, competencia) -> {

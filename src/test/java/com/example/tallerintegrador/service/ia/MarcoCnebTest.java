@@ -68,10 +68,21 @@ class MarcoCnebTest {
     }
 
     @Test
-    @DisplayName("Sin grado o en primaria no se inventa marco")
-    void sinGradoNiPrimaria() {
+    @DisplayName("Sin grado no se inventa marco")
+    void sinGrado() {
         assertThat(marco.instruccion("Comunicación", PerfilAudiencia.GENERAL)).isEmpty();
-        assertThat(marco.instruccion("Comunicación", PerfilAudiencia.desdeNombreGrado("5to primaria"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Primaria recibe las competencias y desempeños de su propio grado")
+    void primariaTieneSuMarco() {
+        String lee = marco.instruccion("Comunicación", PerfilAudiencia.desdeNombreGrado("3.° de Primaria"));
+        assertThat(lee).contains("3.° de primaria", "ciclo IV", "Lee diversos tipos de textos escritos en su lengua materna");
+        String mate = marco.instruccion("Matemática", PerfilAudiencia.desdeNombreGrado("6to Grado de Primaria"));
+        assertThat(mate).contains("Resuelve problemas de cantidad", "ciclo V");
+        String social = marco.instruccion("Personal Social", PerfilAudiencia.desdeNombreGrado("1.° de Primaria"));
+        assertThat(social).contains("área de Personal Social", "Construye interpretaciones históricas");
+        assertThat(marco.instruccion("Historia del Perú", PerfilAudiencia.desdeNombreGrado("5.° de Primaria"))).contains("Personal Social");
     }
 
     @Test

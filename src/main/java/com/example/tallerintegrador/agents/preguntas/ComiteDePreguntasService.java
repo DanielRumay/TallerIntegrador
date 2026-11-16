@@ -250,7 +250,7 @@ public class ComiteDePreguntasService {
                             log.warn("[COMITE-LOTE] Critico '{}' no respondio: {}", r.clave(), e.getMessage());
                             return Map.<String, DictamenDeLote>entry(r.clave(), new DictamenDeLote(List.of()));
                         }
-                    }))
+                    }, com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR))
                     .toList();
 
             for (CompletableFuture<Map.Entry<String, DictamenDeLote>> tarea : tareas) {

@@ -38,6 +38,8 @@ public final class EnunciadoGuard {
             Pattern.compile("(?iu)en\\s+la\\s+p[aá]g(ina)?\\.?\\s*\\d+"),
             // "el texto anterior/citado/mencionado" — referencia a algo fuera de pantalla
             Pattern.compile("(?iu)el\\s+texto\\s+(anterior|citado|antes\\s+mencionado|previamente\\s+mencionado)"),
+            // formato que la pantalla no muestra: "el segmento subrayado", "la palabra en negrita"
+            Pattern.compile("(?iu)\\b(subrayad[oa]s?|resaltad[oa]s?|en\\s+negrita)\\b"),
             // referencias numeradas sueltas: "punto 3", "sección 2", "párrafo 4" sin verbo
             Pattern.compile("(?iu)\\b(punto|secci[oó]n|p[aá]rrafo|apartado|inciso)\\s+n?[°º]?\\s*\\d+\\b")
     );

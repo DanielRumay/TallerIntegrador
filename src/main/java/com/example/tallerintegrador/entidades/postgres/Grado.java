@@ -3,6 +3,8 @@ package com.example.tallerintegrador.entidades.postgres;
 import jakarta.persistence.*;
 import java.util.List;
 
+@lombok.Getter
+@lombok.Setter
 @Entity
 @Table(name = "grado")
 public class Grado {
@@ -13,10 +15,6 @@ public class Grado {
 
     @Column(name = "nombre")
     private String nombre;
-
-    public String getNombre() {
-        return nombre;
-    }
 
     @OneToMany(mappedBy = "grado")
     private List<Usuario> alumnos;

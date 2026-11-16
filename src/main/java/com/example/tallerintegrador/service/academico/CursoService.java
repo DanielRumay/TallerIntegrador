@@ -153,6 +153,7 @@ public class CursoService {
      * vez de recorrer `semana.getPreguntas()`: ese recorrido cargaba todas las preguntas y,
      * por el mapeo EAGER de sus alternativas, una consulta más por pregunta.
      */
+    @Transactional(readOnly = true)
     public List<SemanaDTO> obtenerSemanasPorCurso(Long cursoId) {
         List<Semana> semanas = semanaRepository.findByCursoId(cursoId);
 

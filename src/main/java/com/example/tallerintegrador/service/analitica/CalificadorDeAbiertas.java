@@ -52,7 +52,7 @@ public class CalificadorDeAbiertas {
         List<CompletableFuture<Double>> fracciones = new ArrayList<>();
         for (RespuestaDetalle r : respuestas) {
             if (esAbierta(r)) {
-                fracciones.add(CompletableFuture.supplyAsync(() -> fraccionDelJuez(r, total)));
+                fracciones.add(CompletableFuture.supplyAsync(() -> fraccionDelJuez(r, total), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR));
             } else {
                 fracciones.add(CompletableFuture.completedFuture(r.esCorrecta() ? 1.0 : 0.0));
             }

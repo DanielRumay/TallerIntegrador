@@ -163,10 +163,67 @@ class CorreccionEstiloGuardTest {
         assertThat(v.valido()).isTrue();
     }
 
+    private static final List<String> NUCLEO = List.of(
+            "A) El núcleo es 'bibliotecaria' y 'La nueva' es modificador directo.",
+            "B) El núcleo es 'nueva' y 'bibliotecaria del colegio' es modificador indirecto.",
+            "C) El núcleo es 'colegio' y 'organizó' es modificador indirecto.",
+            "D) El núcleo es 'bibliotecaria', 'La' y 'nueva' son modificadores directos.");
+
+    @Test
+    @DisplayName("Caso real: rechaza cambiar la oración citada si las alternativas la analizan")
+    void rechazaCambiarLaOracionCitada() {
+        String original = "En la oración 'La nueva bibliotecaria del colegio organizó un club de lectura', ¿cómo se estructura el sujeto?";
+        String nuevo = "En la oración 'La nueva encargada de la biblioteca del colegio organizó un club de lectura', ¿cómo se estructura el sujeto?";
+        var v = CorreccionEstiloGuard.revisar(original, NUCLEO, NUCLEO.get(3), nuevo, NUCLEO);
+        assertThat(v.valido()).isFalse();
+        assertThat(v.motivo()).contains("citada");
+    }
+
+    @Test
+    @DisplayName("Rechaza que el enunciado deje de nombrar lo que las alternativas siguen citando")
+    void rechazaPerderElAncla() {
+        List<String> opciones = List.of("A) La bibliotecaria", "B) El colegio", "C) La lectura", "D) El club");
+        var v = CorreccionEstiloGuard.revisar(
+                "¿Quién organizó el club según esta frase: la bibliotecaria del colegio organizó un club?",
+                opciones, "A) La bibliotecaria",
+                "¿Quién organizó el club según esta frase: la encargada del colegio organizó un club?",
+                opciones);
+        assertThat(v.valido()).isFalse();
+        assertThat(v.motivo()).contains("bibliotecaria");
+    }
+
     @Test
     @DisplayName("Rechaza una correccion sin enunciado")
     void rechazaEnunciadoVacio() {
         var v = CorreccionEstiloGuard.revisar("¿Cual es el sujeto?", List.of(), "El sustantivo", "  ", List.of());
         assertThat(v.valido()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Con un piso más bajo se acepta acortar mucho si se conserva el sentido")
+    void pisoMasBajoParaElRedactor() {
+        String original = "¿Cuál de las siguientes alternativas es la que corresponde de manera correcta al nucleo del sujeto en esa oracion?";
+        String corto = "¿Cuál es el nucleo del sujeto en esa oracion? Es la correcta.";
+        assertThat(CorreccionEstiloGuard.revisar(original, CUATRO, "A) El sujeto", corto, CUATRO).valido()).isFalse();
+        assertThat(CorreccionEstiloGuard.revisar(original, CUATRO, "A) El sujeto", corto, CUATRO, 0.45).valido()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cambiar la consigna 'correcta' no cuenta como cambio de sentido, pero quitar 'incorrecta' sí")
+    void consignaCorrectaNoEsCritica() {
+        assertThat(CorreccionEstiloGuard.revisar("¿Cuál es la opción correcta sobre el sujeto de esta oración?", CUATRO, "A) El sujeto",
+                "Elige la opción que describe bien al sujeto de esta oración.", CUATRO).valido()).isTrue();
+        assertThat(CorreccionEstiloGuard.revisar("¿Cuál es la opción incorrecta sobre el sujeto de esta oración?", CUATRO, "A) El sujeto",
+                "¿Cuál es la opción correcta sobre el sujeto de esta oración?", CUATRO).valido()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Enmarcar como 'verdadero o falso' se acepta; agregar solo 'falso' no")
+    void marcoVerdaderoOFalso() {
+        String original = "El sujeto concuerda con el verbo en número y persona dentro de la oración.";
+        assertThat(CorreccionEstiloGuard.revisar(original, List.of(), "VERDADERO",
+                "¿Verdadero o falso? El sujeto concuerda con el verbo en número y persona.", List.of()).valido()).isTrue();
+        assertThat(CorreccionEstiloGuard.revisar(original, List.of(), "VERDADERO",
+                "Es falso que el sujeto concuerda con el verbo en número y persona.", List.of()).valido()).isFalse();
     }
 }

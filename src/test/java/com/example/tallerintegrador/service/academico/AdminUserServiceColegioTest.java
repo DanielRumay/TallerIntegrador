@@ -45,8 +45,9 @@ class AdminUserServiceColegioTest {
         when(users.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         colegioA = colegio(1L);
         when(colegios.getReferenceById(1L)).thenReturn(colegioA);
+        catalogo = mock(CatalogoAcademicoService.class);
         servicio = new AdminUserService(users, encoder, mock(BackupBDRepository.class),
-                mock(AuditoriaService.class), colegios, contextos);
+                mock(AuditoriaService.class), colegios, contextos, catalogo);
         SesionDePrueba.iniciar(10L, "adm@a.pe", Rol.ADMIN, 1L, true, EnumSet.allOf(Permiso.class));
     }
 
@@ -54,6 +55,8 @@ class AdminUserServiceColegioTest {
     void limpiar() {
         SesionDePrueba.cerrar();
     }
+
+    private CatalogoAcademicoService catalogo;
 
     private static Colegio colegio(long id) {
         Colegio c = new Colegio("C" + id);
@@ -86,12 +89,32 @@ class AdminUserServiceColegioTest {
     @DisplayName("La cuenta creada es del colegio del administrador, aunque el correo exista en otro")
     void creacion() {
         when(users.existeCorreo("nuevo@a.pe")).thenReturn(false);
-        servicio.registrarUsuario(new CreateUserRequest("Nuevo", "nuevo@a.pe", "student", "clave1234"));
+        servicio.registrarUsuario(new CreateUserRequest("Nuevo", "nuevo@a.pe", "student", "clave1234", 1L, null));
         verify(users).save(argThat(u -> u.getColegio() == colegioA && u.getCreadoPorId() == 10L));
 
         when(users.existeCorreo("repetido@b.pe")).thenReturn(true);
         assertThatThrownBy(() -> servicio.registrarUsuario(new CreateUserRequest("R", "repetido@b.pe", "student", "clave1234")))
                 .hasMessageContaining("ya está registrado");
+    }
+
+    @Test
+    @DisplayName("Un alumno nuevo necesita grado; un docente no")
+    void gradoObligatorioParaAlumnos() {
+        when(users.existeCorreo(any())).thenReturn(false);
+        assertThatThrownBy(() -> servicio.registrarUsuario(new CreateUserRequest("A", "a@a.pe", "student", "clave1234")))
+                .hasMessageContaining("grado");
+        servicio.registrarUsuario(new CreateUserRequest("D", "d@a.pe", "teacher", "clave1234"));
+        verify(users).save(argThat(u -> u.getRol() == Rol.TEACHER && u.getGrado() == null));
+    }
+
+    @Test
+    @DisplayName("No se asigna grado a un alumno de otro colegio ni a un docente")
+    void asignarGradoRespetaElColegio() {
+        usuario(30, Rol.STUDENT, colegio(2L));
+        usuario(31, Rol.TEACHER, colegioA);
+        assertThatThrownBy(() -> servicio.asignarGradoSeccion(List.of(30L), 1L, null)).isInstanceOf(RecursoNoEncontradoException.class);
+        assertThatThrownBy(() -> servicio.asignarGradoSeccion(List.of(31L), 1L, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> servicio.asignarGradoSeccion(List.of(), 1L, null)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,9 +37,7 @@ public class MapaConocimientoService {
     private final DominioConceptoAlumnoRepository repository;
     private final IdHasher idHasher;
 
-    private static final double UMBRAL_DOMINADO = 0.75;
-    private static final double UMBRAL_EN_PROGRESO = 0.50;
-    private static final int OBSERVACIONES_MINIMAS_CONFIABLES = 3;
+    private static final int OBSERVACIONES_MINIMAS_CONFIABLES = NivelDeLogro.OBSERVACIONES_MINIMAS;
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> obtenerMapaDeConocimiento(Long usuarioId) {
@@ -64,8 +63,13 @@ public class MapaConocimientoService {
     private Map<String, Object> aGrupoCurso(List<DominioConceptoAlumno> registrosDelCurso) {
         Curso curso = registrosDelCurso.get(0).getCurso();
 
+        // Un concepto es UNA fila del mapa: antes cada nivel de Bloom salía como tema aparte y
+        // bastaba uno fácil para pintarlo de verde.
+        LocalDateTime ahora = LocalDateTime.now();
         List<Map<String, Object>> temas = registrosDelCurso.stream()
-                .map(this::aTema)
+                .collect(Collectors.groupingBy(DominioConceptoAlumno::getConcepto, LinkedHashMap::new, Collectors.toList()))
+                .values().stream()
+                .map(filas -> aTema(filas, ahora))
                 .sorted(Comparator.comparingDouble(t -> -(double) t.get("intensidadCalor"))) // más urgente primero
                 .toList();
 
@@ -87,20 +91,15 @@ public class MapaConocimientoService {
         return grupo;
     }
 
-    private Map<String, Object> aTema(DominioConceptoAlumno registro) {
-        double p = registro.getProbabilidadDominio();
-        boolean confiable = registro.getObservaciones() >= OBSERVACIONES_MINIMAS_CONFIABLES;
-
-        String nivel;
-        if (!confiable) {
-            nivel = "DATOS_INSUFICIENTES";
-        } else if (p >= UMBRAL_DOMINADO) {
-            nivel = "DOMINADO";
-        } else if (p >= UMBRAL_EN_PROGRESO) {
-            nivel = "EN_PROGRESO";
-        } else {
-            nivel = "DEBIL";
-        }
+    private Map<String, Object> aTema(List<DominioConceptoAlumno> filas, LocalDateTime ahora) {
+        NivelDeLogro.Evaluacion logro = NivelDeLogro.evaluar(filas, ahora);
+        // La semana y la etiqueta salen de la fila practicada más recientemente.
+        DominioConceptoAlumno registro = filas.stream()
+                .max(Comparator.comparing(DominioConceptoAlumno::getFechaActualizacion, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .orElse(filas.get(0));
+        double p = logro.probabilidad();
+        boolean confiable = logro.observaciones() >= OBSERVACIONES_MINIMAS_CONFIABLES;
+        String nivel = logro.nivelLegado();
 
         Map<String, Object> tema = new LinkedHashMap<>();
         // Se muestra la etiqueta legible; `concepto` es la clave de agrupacion, no un texto
@@ -119,16 +118,19 @@ public class MapaConocimientoService {
         tema.put("semanaId", registro.getSemana() != null ? idHasher.encode(registro.getSemana().getId()) : null);
         tema.put("semanaNumero", registro.getSemana() != null ? registro.getSemana().getNumSem() : null);
         tema.put("semanaTema", registro.getSemana() != null ? registro.getSemana().getNombreTema() : null);
-        tema.put("nivelBloom", registro.getNivelBloom());
+        tema.put("nivelBloom", logro.nivelBloomMaximo());
+        tema.put("dominio", logro.dominioMaximo());
         tema.put("probabilidadDominio", Math.round(p * 1000.0) / 1000.0);
         tema.put("intensidadCalor", Math.round((1 - p) * 1000.0) / 1000.0);
-        tema.put("observaciones", registro.getObservaciones());
+        tema.put("observaciones", logro.observaciones());
         tema.put("confiable", confiable);
         // El umbral viaja con el dato para que la interfaz pueda decir "te faltan 2 preguntas"
         // en vez de un "aún faltan datos" sin horizonte, y sin copiar el número en el frontend.
         tema.put("observacionesMinimas", OBSERVACIONES_MINIMAS_CONFIABLES);
         tema.put("nivel", nivel);
-        tema.put("actualizadoEn", registro.getFechaActualizacion());
+        tema.put("logro", logro.logro().name());
+        tema.put("diasConEvidencia", logro.diasConEvidencia());
+        tema.put("actualizadoEn", logro.ultimaEvidencia());
         return tema;
     }
 }

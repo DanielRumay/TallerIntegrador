@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -78,4 +79,11 @@ public class DominioConceptoAlumno {
 
     @Column(name = "fecha_actualizacion")
     private LocalDateTime fechaActualizacion;
+
+    /** Días distintos con respuestas. Null en los registros anteriores a este campo. */
+    @Column(name = "dias_con_evidencia")
+    private Integer diasConEvidencia;
+
+    @Column(name = "ultimo_dia_evidencia")
+    private LocalDate ultimoDiaEvidencia;
 }

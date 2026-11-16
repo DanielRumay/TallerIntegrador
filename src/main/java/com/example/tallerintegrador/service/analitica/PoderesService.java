@@ -54,7 +54,16 @@ public class PoderesService {
 
     private static final Pattern ID_PARTIDA = Pattern.compile("[A-Za-z0-9-]{8,40}");
 
-    public record Pregunta(String enunciado, List<String> opciones, String respuestaCorrecta, String concepto) {}
+    /** {@code publico}: a quién le habla Aria; null si no se conoce. */
+    public record Pregunta(String enunciado, List<String> opciones, String respuestaCorrecta, String concepto, String publico) {
+        public Pregunta(String enunciado, List<String> opciones, String respuestaCorrecta, String concepto) {
+            this(enunciado, opciones, respuestaCorrecta, concepto, null);
+        }
+    }
+
+    /** "Fíjate en la segunda alternativa" entrega la respuesta sin escribirla. */
+    private static final Pattern SENALA_ALTERNATIVA = Pattern.compile(
+            "(?iu)\\b(primera|segunda|tercera|cuarta|[uú]ltima)\\s+(alternativa|opci[oó]n)\\b|\\b(alternativa|opci[oó]n)\\s+[a-d]\\b|\\bla\\s+[a-d]\\)");
 
     /** Precio del siguiente uso de este poder en la partida (para mostrarlo antes de comprar). */
     public int precioDe(Long usuarioId, String partidaId, Poder poder) {
@@ -101,14 +110,17 @@ public class PoderesService {
         String generica = pistaGenerica(p);
         if (p == null || p.enunciado() == null || p.enunciado().isBlank()) return generica;
         String prompt = """
-                Eres Aria, una gatita tutora de un colegio peruano. Un estudiante de secundaria te pide una pista.
+                Eres Aria, tutora de un colegio peruano. Te pide una pista %s; usa palabras que entienda.
                 Pregunta: %s
                 Alternativas: %s
                 Respuesta correcta (SOLO para ti, NO la digas): %s
                 Escribe UNA pista breve, de máximo 25 palabras, en español, con tono cálido y de tú.
+                No saludes y no uses maullidos, "michi" ni diminutivos.
                 La pista orienta a pensar (qué fijarse, qué descartar, qué recordar) pero NO dice la respuesta,
-                ni la copia, ni la parafrasea. Responde solo con el texto de la pista, sin comillas.
-                """.formatted(p.enunciado(), p.opciones() == null ? "(pregunta abierta)" : String.join(" | ", p.opciones()),
+                ni la copia, ni la parafrasea, ni señala una alternativa por su letra o su posición.
+                Responde solo con el texto de la pista, sin comillas.
+                """.formatted(p.publico() == null || p.publico().isBlank() ? "un estudiante" : p.publico(),
+                p.enunciado(), p.opciones() == null ? "(pregunta abierta)" : String.join(" | ", p.opciones()),
                 Objects.toString(p.respuestaCorrecta(), ""));
         try {
             long inicio = System.currentTimeMillis();
@@ -139,6 +151,7 @@ public class PoderesService {
 
     /** ¿La pista contiene la respuesta correcta? Sin tildes ni mayúsculas, y sin la letra "A)" del inicio. */
     static boolean revelaLaRespuesta(String pista, String correcta) {
+        if (SENALA_ALTERNATIVA.matcher(pista).find()) return true;
         if (correcta == null || correcta.isBlank()) return false;
         String limpia = normalizar(correcta.replaceFirst("^\\s*[A-Da-d][).]\\s*", ""));
         return limpia.length() >= 4 && normalizar(pista).contains(limpia);

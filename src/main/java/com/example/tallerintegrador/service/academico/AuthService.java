@@ -20,6 +20,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final com.example.tallerintegrador.repository.RegistroAccesoRepository registroAccesoRepository;
 
+    /** Transaccional: lee el colegio del usuario, una relación perezosa (open-in-view está apagado). */
+    @org.springframework.transaction.annotation.Transactional
     public Optional<UserDto> autenticar(LoginRequest request) {
         // Correo o usuario; un espacio al copiar y pegar no debe impedir entrar.
         String identificador = request.getEmail() == null ? "" : request.getEmail().trim();

@@ -54,6 +54,11 @@ public record PerfilAudiencia(Integer grado, boolean secundaria, String ciclo,
         return (secundaria ? PALABRAS_SECUNDARIA : PALABRAS_PRIMARIA)[grado - 1];
     }
 
+    /** Largo orientativo de oración para el grado; 0 si no se conoce. */
+    public int palabrasPorOracionMeta() {
+        return esConocido() ? palabrasPorOracion() : 0;
+    }
+
     /**
      * Umbrales por ciclo, tomados de las franjas de la escala INFLESZ (Barrio-Cantalejo et al.,
      * 2008): 65-80 "bastante facil" (primaria), 55-65 "normal" (secundaria obligatoria), 40-55

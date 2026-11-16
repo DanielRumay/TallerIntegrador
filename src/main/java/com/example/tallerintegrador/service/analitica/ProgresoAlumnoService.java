@@ -89,8 +89,12 @@ public class ProgresoAlumnoService {
         List<TurnoTutorSocratico> turnos =
                 turnoTutorRepository.findByUsuarioIdAndCerradoTrueOrderByFechaAsc(usuarioId);
 
+        // Cada concepto cuenta una vez y solo con logro esperado o destacado (ver NivelDeLogro).
+        java.time.LocalDateTime ahora = java.time.LocalDateTime.now();
         long conceptosDominados = dominioRepository.findByUsuarioIdOrderByConceptoAsc(usuarioId).stream()
-                .filter(d -> d.getProbabilidadDominio() >= UMBRAL_DOMINIO)
+                .collect(java.util.stream.Collectors.groupingBy(com.example.tallerintegrador.entidades.postgres.DominioConceptoAlumno::getConcepto))
+                .values().stream()
+                .filter(filas -> NivelDeLogro.evaluar(filas, ahora).alcanzado())
                 .count();
 
         int racha = calcularRacha(intentos, diasProtegidos(usuarioId));

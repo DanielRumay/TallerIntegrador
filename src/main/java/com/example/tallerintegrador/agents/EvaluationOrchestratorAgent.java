@@ -96,7 +96,60 @@ public class EvaluationOrchestratorAgent {
             int    cantidad,
             String userEmail,
             int    vuelta) {
+        return generarEvaluacion(tema, archivoId, tipoPregunta, nivelBloom, tecnica, cantidad, userEmail, vuelta, 0L);
+    }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.example.tallerintegrador.service.repaso.MapaConceptualService mapasConceptuales;
+
+    /** Aclaraciones de los mapas de uno o varios archivos (ids separados por coma). */
+    private String aclaracionesDe(String archivoId) {
+        if (archivoId == null || mapasConceptuales == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String id : archivoId.split("[,;\\s]+")) {
+            try {
+                String a = mapasConceptuales.aclaracionesDeArchivo(id);
+                if (!a.isBlank() && sb.indexOf(a) < 0) sb.append(a);
+            } catch (Exception e) {
+                log.debug("[ORCHESTRATOR] Sin aclaraciones para {}: {}", id, e.getMessage());
+            }
+        }
+        return sb.toString();
+    }
+
+    /** @param topeRevisionMs tiempo para el control de calidad; 0 usa el configurado */
+    /** Audiencia impuesta por quien llama, en el mismo hilo; ver generarParaAudiencia. */
+    private static final ThreadLocal<PerfilAudiencia> AUDIENCIA_FORZADA = new ThreadLocal<>();
+
+    /**
+     * Genera para un grado, no para un alumno: lo usa el banco de preguntas que se prepara al subir
+     * el material. Sin alumno no hay historial que evitar ni grado que deducir, así que el grado se
+     * indica aquí. La audiencia viaja en el hilo para no tocar la firma usada por todo el sistema.
+     */
+    public Map<String, Object> generarParaAudiencia(String tema, String archivoId, String tipoPregunta, String nivelBloom,
+                                                    int cantidad, PerfilAudiencia audiencia, long topeRevisionMs) {
+        AUDIENCIA_FORZADA.set(audiencia);
+        try {
+            return generarEvaluacion(tema, archivoId, tipoPregunta, nivelBloom, "STRUCTURED_OUTPUT", cantidad, null, 0, topeRevisionMs);
+        } finally {
+            AUDIENCIA_FORZADA.remove();
+        }
+    }
+
+    public Map<String, Object> generarEvaluacion(
+            String tema,
+            String archivoId,
+            String tipoPregunta,
+            String nivelBloom,
+            String tecnica,
+            int    cantidad,
+            String userEmail,
+            int    vuelta,
+            long   topeRevisionMs) {
+
+        // Tokens de entrada y salida de cada intento de generación, para medir el costo real.
+        int[] consumo = {0, 0};
         long inicio = System.currentTimeMillis();
         log.info("=== ORCHESTRATOR: Generando evaluación — tema='{}', tipo={}, bloom={} ===",
                 tema, tipoPregunta, nivelBloom);
@@ -111,6 +164,10 @@ public class EvaluationOrchestratorAgent {
         }
         log.info("[ORCHESTRATOR] → Delegando a ContextSelector");
         String contextoRAG = contextSelectorAgent.seleccionarContexto(chunks, nivelBloom, tipoPregunta);
+        // Si el material se contradice, la decisión tomada al armar el mapa va delante del contexto:
+        // la ven el generador, el redactor, el verificador y el resolvedor, y todos siguen la misma.
+        String aclaraciones = aclaracionesDe(archivoId);
+        if (!aclaraciones.isBlank()) contextoRAG = aclaraciones + contextoRAG;
 
         log.info("[ORCHESTRATOR] → Delegando a QuestionGenerator (con validación de similitud Qdrant)");
 
@@ -118,7 +175,8 @@ public class EvaluationOrchestratorAgent {
         Long usuarioId = usuario != null ? usuario.getId() : null;
         String dificultad = usuario != null && usuario.getNivelConocimiento() != null ? usuario.getNivelConocimiento().name() : "INTERMEDIO";
         List<String> preguntasEvitar = preguntaDedupService.obtenerPreguntasEvitar(userEmail, archivoId);
-        PerfilAudiencia audiencia = audienciaService.resolver(userEmail, archivoId);
+        PerfilAudiencia forzada = AUDIENCIA_FORZADA.get();
+        PerfilAudiencia audiencia = forzada != null ? forzada : audienciaService.resolver(userEmail, archivoId);
 
         List<Object> finalPreguntas = new ArrayList<>();
         List<String> avoidList = new ArrayList<>(preguntasEvitar);
@@ -140,7 +198,7 @@ public class EvaluationOrchestratorAgent {
             attempts++;
             int needed = targetCantidad - finalPreguntas.size();
 
-            String preguntasJson = generarPreguntasConRAG(contextoRAG, tipoPregunta, nivelBloom, dificultad, tecnica, needed, avoidList, audiencia);
+            String preguntasJson = generarPreguntasConRAG(contextoRAG, tipoPregunta, nivelBloom, dificultad, tecnica, needed, avoidList, audiencia, consumo);
             Object parsed = parsearPreguntas(preguntasJson);
 
             if (parsed instanceof Map) {
@@ -195,7 +253,7 @@ public class EvaluationOrchestratorAgent {
         if (finalPreguntas.size() < targetCantidad && attempts >= 3) {
             int needed = targetCantidad - finalPreguntas.size();
             log.warn("[DEDUP-ORCHESTRATOR] Fallback de deduplicación: generando {} pregunta(s) restante(s) sin restricciones vectoriales.", needed);
-            String preguntasJson = generarPreguntasConRAG(contextoRAG, tipoPregunta, nivelBloom, "INTERMEDIO", tecnica, needed, java.util.List.of(), audiencia);
+            String preguntasJson = generarPreguntasConRAG(contextoRAG, tipoPregunta, nivelBloom, "INTERMEDIO", tecnica, needed, java.util.List.of(), audiencia, consumo);
             Object parsed = parsearPreguntas(preguntasJson);
             if (parsed instanceof Map) {
                 @SuppressWarnings("unchecked")
@@ -239,7 +297,11 @@ public class EvaluationOrchestratorAgent {
         // calidad. Va aqui y no en SpikeService porque la evaluacion adaptativa y la prueba de
         // ubicacion se generan por esta tuberia, no por aquella: sin este enganche el comite
         // revisaria la practica por modos pero no el nucleo del sistema. Apagado por defecto.
-        controlDeCalidad.aplicar(finalPreguntas, tipoPregunta, contextoRAG, nivelBloom, audiencia);
+        if (topeRevisionMs > 0) {
+            controlDeCalidad.aplicar(finalPreguntas, tipoPregunta, contextoRAG, nivelBloom, audiencia, topeRevisionMs);
+        } else {
+            controlDeCalidad.aplicar(finalPreguntas, tipoPregunta, contextoRAG, nivelBloom, audiencia);
+        }
         while (finalPreguntas.size() > cantidad) finalPreguntas.remove(finalPreguntas.size() - 1);
         // Si el modelo devolvio un arreglo suelto, lo revisado es la lista, no el arreglo original.
         if (finalPreguntasObj instanceof List) finalPreguntasObj = finalPreguntas;
@@ -356,6 +418,8 @@ public class EvaluationOrchestratorAgent {
         resultado.put("contexto_rag",   contextoRAG.substring(0, Math.min(200, contextoRAG.length())) + "...");
         resultado.put("preguntas_json", preguntasObj);
         resultado.put("latencia_total_ms", latenciaTotal);
+        resultado.put("metricas_rendimiento", Map.of("input_tokens", consumo[0], "output_tokens", consumo[1],
+                "latencia_segundos", latenciaTotal / 1000.0));
 
         log.info("[ORCHESTRATOR] Evaluación generada en {}ms", latenciaTotal);
         return resultado;
@@ -422,7 +486,8 @@ public class EvaluationOrchestratorAgent {
             String tecnica,
             int    cantidad,
             List<String> preguntasEvitar,
-            PerfilAudiencia audiencia) {
+            PerfilAudiencia audiencia,
+            int[] consumo) {
 
         // Enriquecer el "texto" con el contexto RAG
         String textoParaGenerador = contextoRAG.isBlank()
@@ -440,8 +505,19 @@ public class EvaluationOrchestratorAgent {
                 preguntasEvitar,
                 audiencia
         );
+        if (controlDeCalidad.enDosEtapas() && audiencia != null && audiencia.esConocido()) {
+            promptFinal += com.example.tallerintegrador.service.spike.ControlDeCalidadReactivos.INSTRUCCION_PRIMERA_ETAPA;
+        }
 
-        return geminiService.askGemini(promptFinal).text();
+        var respuesta = geminiService.askGemini(promptFinal);
+        try {
+            var uso = respuesta.usageMetadata();
+            consumo[0] += uso.flatMap(u -> u.promptTokenCount()).orElse(0);
+            consumo[1] += uso.flatMap(u -> u.candidatesTokenCount()).orElse(0);
+        } catch (RuntimeException e) {
+            log.debug("[ORCHESTRATOR] Respuesta sin datos de consumo: {}", e.getMessage());
+        }
+        return respuesta.text();
     }
 
     /**

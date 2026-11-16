@@ -1,0 +1,128 @@
+package com.example.tallerintegrador.service.academico;
+
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class LibroServiceTest {
+
+    /** Un libro de prueba: cada elemento es la primera línea de una página. */
+    private static byte[] libro(List<String> cabeceras) throws Exception {
+        try (PDDocument doc = new PDDocument()) {
+            for (String cabecera : cabeceras) {
+                PDPage pagina = new PDPage();
+                doc.addPage(pagina);
+                try (PDPageContentStream s = new PDPageContentStream(doc, pagina)) {
+                    s.beginText();
+                    s.setFont(PDType1Font.HELVETICA, 12);
+                    s.newLineAtOffset(72, 700);
+                    s.showText(cabecera);
+                    s.newLineAtOffset(0, -18);
+                    s.showText("Texto de la pagina sobre el tema de esta seccion.");
+                    s.endText();
+                }
+            }
+            ByteArrayOutputStream salida = new ByteArrayOutputStream();
+            doc.save(salida);
+            return salida.toByteArray();
+        }
+    }
+
+    private static LibroService servicio() {
+        return new LibroService(null, null, null, null, null);
+    }
+
+    @Test
+    @DisplayName("Detecta las unidades por el título de la página y deja la presentación aparte")
+    void detectaUnidades() throws Exception {
+        byte[] pdf = libro(List.of("Presentacion", "Indice", "Unidad 1: Nos comunicamos", "Seguimos", "Unidad 2: Leemos cuentos", "Mas lectura", "Mas aun"));
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            var a = servicio().analizarPdf(doc, "x", "cuaderno.pdf");
+            assertThat(a.metodo()).isEqualTo("títulos de las páginas");
+            assertThat(a.capitulos()).extracting(LibroService.Capitulo::titulo)
+                    .containsExactly("Presentación (páginas 1 a 2)", "Unidad 1: Nos comunicamos", "Unidad 2: Leemos cuentos");
+            assertThat(a.capitulos().get(1).desde()).isEqualTo(3);
+            assertThat(a.capitulos().get(1).hasta()).isEqualTo(4);
+            assertThat(a.capitulos().get(2).hasta()).isEqualTo(7);
+        }
+    }
+
+    @Test
+    @DisplayName("Una página que dice 'Unidad 1 (continuación)' sigue siendo la unidad 1")
+    void continuacion() throws Exception {
+        byte[] pdf = libro(List.of("Portada", "Unidad 1: Los seres vivos", "Unidad 1 (continuacion)", "Unidad 2: El agua", "Unidad 2 (continuacion)"));
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            var caps = servicio().analizarPdf(doc, "x", "c.pdf").capitulos();
+            assertThat(caps).extracting(LibroService.Capitulo::titulo).containsExactly("Presentación (páginas 1 a 1)", "Unidad 1: Los seres vivos", "Unidad 2: El agua");
+            assertThat(caps.get(1).hasta()).isEqualTo(3);
+        }
+    }
+
+    @Test
+    @DisplayName("Si no hay unidades, usa las fichas o sesiones")
+    void usaFichas() throws Exception {
+        byte[] pdf = libro(List.of("Ficha 1: El sujeto", "Sigue", "Ficha 2: El predicado", "Ficha 3: La oracion"));
+        try (PDDocument doc = PDDocument.load(pdf)) {
+            assertThat(servicio().analizarPdf(doc, "x", "fichas.pdf").capitulos()).hasSize(3);
+        }
+    }
+
+    @Test
+    @DisplayName("Sin estructura reconocible, propone partes de diez páginas")
+    void sinEstructura() throws Exception {
+        String[] paginas = new String[25];
+        java.util.Arrays.fill(paginas, "Texto corrido");
+        try (PDDocument doc = PDDocument.load(libro(List.of(paginas)))) {
+            var a = servicio().analizarPdf(doc, "x", "libro.pdf");
+            assertThat(a.capitulos()).extracting(LibroService.Capitulo::titulo)
+                    .containsExactly("Páginas 1 a 10", "Páginas 11 a 20", "Páginas 21 a 25");
+        }
+    }
+
+    @Test
+    @DisplayName("El corte copia solo las páginas elegidas, en orden")
+    void corta() throws Exception {
+        byte[] pdf = libro(List.of("A", "B", "C", "D", "E"));
+        byte[] parte = LibroService.cortarPdf(pdf, new java.util.TreeSet<>(Set.of(2, 4, 5)));
+        try (PDDocument doc = PDDocument.load(parte)) {
+            assertThat(doc.getNumberOfPages()).isEqualTo(3);
+            String texto = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+            assertThat(texto.indexOf("B")).isLessThan(texto.indexOf("D"));
+            assertThat(texto).doesNotContain("C\n");
+        }
+    }
+
+    @Test
+    @DisplayName("Un marcador con nombre de archivo se reemplaza por el título de la página, aunque venga letra por letra")
+    void marcadorConNombreDeArchivo() {
+        assertThat(LibroService.esNombreDeArchivo("Pag 5-24 comunicacion 6to OK_WEB")).isTrue();
+        assertThat(LibroService.esNombreDeArchivo("Unidad 1: La convivencia")).isFalse();
+        // Así lo entrega PDFBox para el cuaderno de trabajo de 6.° del Minedu.
+        assertThat(LibroService.tituloDeRespaldo("1\nUN\nIDADFortalecemos nuestra convivencia\n5\nLeemos"))
+                .isEqualTo("Unidad 1: Fortalecemos nuestra convivencia");
+        assertThat(LibroService.tituloDeRespaldo("81\n5\nUN\nIDADReconocemos los aportes de la ciencia\nLeemos"))
+                .isEqualTo("Unidad 5: Reconocemos los aportes de la ciencia");
+        assertThat(LibroService.tituloDeRespaldo("6\nUN\nIDAD\n101\nLeemos y descubrimos la necesidad\nde cuidar"))
+                .isEqualTo("Unidad 6: Leemos y descubrimos la necesidad");
+        assertThat(LibroService.tituloDeRespaldo("Promovemos nuestros derechos y deberes\nLeemos la crónica"))
+                .isEqualTo("Promovemos nuestros derechos y deberes");
+    }
+
+    @Test
+    @DisplayName("Reconoce títulos de capítulo escritos de varias formas, y no confunde una oración con un título")
+    void titulos() {
+        var unidad = LibroService.NIVELES.get(0);
+        assertThat(LibroService.tituloDePagina("UNIDAD 3\nCuidamos el agua\n...", unidad)).isEqualTo("UNIDAD 3: Cuidamos el agua");
+        assertThat(LibroService.tituloDePagina("Capítulo IV. El átomo\n", unidad)).isEqualTo("Capítulo IV. El átomo");
+        assertThat(LibroService.tituloDePagina("En la unidad 3 vimos que el agua se evapora con el calor del sol.", unidad)).isNull();
+    }
+}

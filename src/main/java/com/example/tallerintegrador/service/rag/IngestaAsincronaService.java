@@ -49,6 +49,11 @@ public class IngestaAsincronaService {
     private final ArchivoService archivoService;
     private final org.springframework.transaction.PlatformTransactionManager transactionManager;
 
+    /** Mapa, banco, clase y hojas del material, en segundo plano. Perezoso para no crear un ciclo de beans. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.example.tallerintegrador.service.repaso.PreparacionDeMaterial preparacion;
+
     /**
      * Copia los bytes AHORA, en el hilo de la peticion, y lanza el procesado al fondo.
      *
@@ -110,7 +115,7 @@ public class IngestaAsincronaService {
      * Es además el patrón que ya usa IntentoService.guardarIntentoCompleto.
      */
     private void registrarMaterial(Long semanaId, String nombreArchivo, String archivoId) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+        Long materialId = new TransactionTemplate(transactionManager).execute(status -> {
             Semana semana = semanaRepository.findById(semanaId)
                     .orElseThrow(() -> new RuntimeException("Semana no encontrada: " + semanaId));
 
@@ -131,7 +136,13 @@ public class IngestaAsincronaService {
                     semanaRepository.save(semana);
                 }
             }
+            return material.getId();
         });
+        try {
+            if (preparacion != null) preparacion.programar(materialId);
+        } catch (Exception e) {
+            log.warn("[HOJAS] No se programaron: {}", e.getMessage());
+        }
     }
 
     /** MultipartFile respaldado por un array de bytes, no por un fichero temporal. */

@@ -27,8 +27,12 @@ public class GeminiService {
     @Value("${langchain4j.google-ai-gemini.chat-model.model-name:gemini-3.1-flash-lite}")
     private String primaryModel;
 
-    @Value("${gemini.chat-model.fallback-name:gemini-2.5-flash}")
+    @Value("${gemini.chat-model.fallback-name:gemini-3.5-flash-lite}")
     private String fallbackModel;
+
+    /** gemini-2.5-flash-image se apaga el 15/3/2027; su reemplazo cuesta algo menos por imagen. */
+    @Value("${app.ia.modelo.imagen:gemini-3.1-flash-lite-image}")
+    private String modeloImagen;
 
     @Value("${app.gemini.simulado:false}")
     private boolean geminiSimulado;
@@ -67,8 +71,11 @@ public class GeminiService {
      */
     private <T> T conTopeDeEspera(java.util.function.Supplier<T> llamada, String queSeIntentaba) {
         try {
-            return java.util.concurrent.CompletableFuture.supplyAsync(llamada)
+            T resultado = java.util.concurrent.CompletableFuture.supplyAsync(llamada, com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR)
                     .get(tiempoLimiteSegundos, java.util.concurrent.TimeUnit.SECONDS);
+            // Toda llamada del SDK pasa por aquí: se cuenta para estimar la huella (ContadorIA).
+            com.example.tallerintegrador.service.metricas.ContadorIA.registrarRespuesta(resultado);
+            return resultado;
         } catch (java.util.concurrent.TimeoutException e) {
             throw new IaNoDisponibleException(
                     "Gemini no respondio en " + tiempoLimiteSegundos + " s al " + queSeIntentaba + ".");
@@ -322,9 +329,9 @@ public class GeminiService {
         Exception lastException = null;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                log.info("Llamando a Gemini Image usando gemini-2.5-flash-image, intento {}/{}", attempt, maxAttempts);
+                log.info("Llamando a Gemini Image usando {}, intento {}/{}", modeloImagen, attempt, maxAttempts);
                 var response = conTopeDeEspera(
-                        () -> client.models.generateContent("gemini-2.5-flash-image", anonymizePrompt(promptText), null),
+                        () -> client.models.generateContent(modeloImagen, anonymizePrompt(promptText), null),
                         "generar la imagen");
                 if (response.candidates() != null && response.candidates().isPresent()) {
                     var list = response.candidates().get();
@@ -338,6 +345,7 @@ public class GeminiService {
                                     if (part.inlineData() != null && part.inlineData().isPresent()) {
                                         var blob = part.inlineData().get();
                                         byte[] dataBytes = blob.data().orElse(new byte[0]);
+                                        com.example.tallerintegrador.service.metricas.ContadorIA.registrarImagen();
                                         return java.util.Base64.getEncoder().encodeToString(dataBytes);
                                     }
                                 }

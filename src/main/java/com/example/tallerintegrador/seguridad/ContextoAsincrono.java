@@ -18,6 +18,6 @@ public final class ContextoAsincrono {
     private ContextoAsincrono() {}
 
     public static CompletableFuture<Void> runAsync(Runnable tarea) {
-        return CompletableFuture.runAsync(new DelegatingSecurityContextRunnable(tarea));
+        return CompletableFuture.runAsync(new DelegatingSecurityContextRunnable(tarea), HilosDeEspera.EJECUTOR);
     }
 }

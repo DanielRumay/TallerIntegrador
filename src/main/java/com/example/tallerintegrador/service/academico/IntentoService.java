@@ -153,7 +153,7 @@ public class IntentoService {
                         if (!concepto.isBlank()) {
                             conocimientoBktService.actualizar(
                                     usuario.getId(), cursoId, semana.getId(),
-                                    concepto.trim(), detalle.nivelBloom(), detalle.esCorrecta());
+                                    concepto.trim(), detalle.nivelBloom(), detalle.esCorrecta(), detalle.tipoPregunta());
                         }
                     }
                 }
@@ -206,13 +206,16 @@ public class IntentoService {
                     List<Map<String, Object>> respuestas = respuestasList
                             .stream().map(r -> {
                                 Map<String, Object> detalle = new LinkedHashMap<>();
-                                detalle.put("pregunta",          r.getPregunta().getPregunta());
+                                // Las respuestas de una charla con Aria no tienen pregunta del banco:
+                                // sus preguntas viven en la ronda custodiada, que caduca a los pocos días.
+                                var pregunta = r.getPregunta();
+                                detalle.put("pregunta",          pregunta != null ? pregunta.getPregunta() : "Pregunta de la charla con Aria");
                                 detalle.put("respuesta",         r.getRespuestaTexto());
                                 detalle.put("esCorrecta",        r.isCorrecta());
-                                detalle.put("respuestaCorrecta", r.getPregunta().getRespuestaCorrecta());
+                                detalle.put("respuestaCorrecta", pregunta != null ? pregunta.getRespuestaCorrecta() : null);
                                 detalle.put("retroalimentacion", r.getRetroalimentacion());
-                                detalle.put("nivelBloom",        r.getPregunta().getNivelBloom());
-                                detalle.put("conceptos",         r.getPregunta().getConceptos());
+                                detalle.put("nivelBloom",        pregunta != null ? pregunta.getNivelBloom() : null);
+                                detalle.put("conceptos",         pregunta != null ? pregunta.getConceptos() : null);
                                 return detalle;
                             }).toList();
 
@@ -265,7 +268,7 @@ public class IntentoService {
                         tecnica = "adaptativa";
                     } else {
                         List<RespuestaUsuario> respuestas = respuestaUsuarioRepository.findByIntentoId(intento.getId());
-                        if (!respuestas.isEmpty()) {
+                        if (!respuestas.isEmpty() && respuestas.get(0).getPregunta() != null) {
                             Tipo tipo = respuestas.get(0).getPregunta().getTipodepregunta();
                             if (tipo == Tipo.Responder) {
                                 tecnica = "abierta";

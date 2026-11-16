@@ -40,7 +40,7 @@ public class RegistroAuditoria {
         ALUMNO_MATRICULADO, ALUMNO_RETIRADO,
         // Acciones sobre cuentas (RFS-07): quién dio de alta, eliminó, bloqueó o cambió la
         // contraseña de quién. Ver MigracionAuditoria para el CHECK que Hibernate no actualiza.
-        USUARIO_CREADO, USUARIO_ELIMINADO, USUARIO_BLOQUEADO, USUARIO_DESBLOQUEADO,
+        USUARIO_CREADO, USUARIO_GRADO_ASIGNADO, USUARIO_ELIMINADO, USUARIO_BLOQUEADO, USUARIO_DESBLOQUEADO,
         CONTRASENA_RESTABLECIDA,
         // Gestión de colegios y de administradores.
         COLEGIO_CREADO, COLEGIO_ACTIVADO, COLEGIO_DESACTIVADO,

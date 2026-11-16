@@ -545,7 +545,7 @@ public class TutorConversacionalAgent {
             byte[] bytesAudio = audio != null ? audio.getBytes() : null;
             java.util.concurrent.CompletableFuture<String> transcripcionFutura =
                     java.util.concurrent.CompletableFuture.supplyAsync(
-                            () -> geminiService.transcribirAudio(bytesAudio, "unknown".equals(contentType) ? null : contentType));
+                            () -> geminiService.transcribirAudio(bytesAudio, "unknown".equals(contentType) ? null : contentType), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR);
 
             log.info("[TUTOR] Enviando audio a Gemini...");
             StringBuilder acumulado = new StringBuilder();

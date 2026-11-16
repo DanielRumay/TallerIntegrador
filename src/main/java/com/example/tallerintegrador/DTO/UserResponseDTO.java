@@ -5,5 +5,9 @@ public record UserResponseDTO(
         String nombre,
         String correo,
         String rol,
-        boolean cuentaBloqueada
+        boolean cuentaBloqueada,
+        Long gradoId,
+        String grado,
+        Long seccionId,
+        String seccion
 ) {}

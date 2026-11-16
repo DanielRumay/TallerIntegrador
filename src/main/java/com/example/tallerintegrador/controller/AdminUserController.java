@@ -56,6 +56,27 @@ public class AdminUserController {
         return ResponseEntity.ok(adminUserService.obtenerTodosLosUsuarios());
     }
 
+    public record AsignacionGrado(List<Long> ids, Long gradoId, Long seccionId) {}
+
+    @PreAuthorize("hasAuthority('PERM_CUENTAS_GESTIONAR')")
+    @GetMapping("/catalogo-academico")
+    public ResponseEntity<?> catalogoAcademico() {
+        return ResponseEntity.ok(adminUserService.catalogoAcademico());
+    }
+
+    @PreAuthorize("hasAuthority('PERM_CUENTAS_GESTIONAR')")
+    @PutMapping("/grado-seccion")
+    public ResponseEntity<?> asignarGradoSeccion(@RequestBody AsignacionGrado body) {
+        try {
+            int total = adminUserService.asignarGradoSeccion(body.ids(), body.gradoId(), body.seccionId());
+            return ResponseEntity.ok(Map.of("message", "Grado asignado a " + total + (total == 1 ? " alumno." : " alumnos.")));
+        } catch (com.example.tallerintegrador.exception.RecursoNoEncontradoException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping("/metricas")
     public ResponseEntity<?> obtenerMetricasAdmin() {

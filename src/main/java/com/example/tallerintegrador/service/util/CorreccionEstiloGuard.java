@@ -65,6 +65,24 @@ public final class CorreccionEstiloGuard {
                                     String respuestaCorrecta,
                                     String enunciadoNuevo,
                                     List<String> opcionesNuevas) {
+        return revisar(enunciadoOriginal, opcionesOriginales, respuestaCorrecta, enunciadoNuevo, opcionesNuevas, PROPORCION_MINIMA);
+    }
+
+    /** Piso por defecto del largo del enunciado reescrito, respecto del original. */
+    public static final double PROPORCION_MINIMA = 0.6;
+
+    /**
+     * @param proporcionMinima cuánto puede encoger el enunciado. El redactor por grado usa un piso
+     *                         más bajo porque simplificar para un niño es, sobre todo, acortar; lo
+     *                         que protege el sentido son las demás reglas (negaciones, números,
+     *                         oraciones citadas y palabras compartidas con las alternativas).
+     */
+    public static Veredicto revisar(String enunciadoOriginal,
+                                    List<String> opcionesOriginales,
+                                    String respuestaCorrecta,
+                                    String enunciadoNuevo,
+                                    List<String> opcionesNuevas,
+                                    double proporcionMinima) {
 
         if (enunciadoNuevo == null || enunciadoNuevo.isBlank()) {
             return Veredicto.no("La correccion no trae enunciado.");
@@ -89,7 +107,7 @@ public final class CorreccionEstiloGuard {
                     + palabrasNuevas + " palabra(s).");
         }
         double proporcion = (double) nuevo.length() / original.length();
-        if (proporcion < 0.6 || proporcion > 2.0) {
+        if (proporcion < proporcionMinima || proporcion > 2.0) {
             return Veredicto.no("La reescritura cambia demasiado la extension del enunciado ("
                     + Math.round(proporcion * 100) + "% del original).");
         }
@@ -128,21 +146,74 @@ public final class CorreccionEstiloGuard {
                     && !contieneRespuesta(opcionesNuevas, respuestaCorrecta)) {
                 return Veredicto.no("La respuesta correcta ya no figura entre las alternativas.");
             }
+            String incoherencia = incoherencia(original, opcionesOriginales, nuevo, opcionesNuevas);
+            if (incoherencia != null) return Veredicto.no(incoherencia);
         }
 
         return Veredicto.ok();
     }
 
+    private static final Pattern CITA = Pattern.compile("['\"«“‘]([^'\"»”’]{8,})['\"»”’]");
+    private static final int LARGO_ANCLA = 6;
+
+    /**
+     * El enunciado y las alternativas tienen que seguir hablando de lo mismo.
+     *
+     * EL CASO REAL. El enunciado citaba "La nueva bibliotecaria del colegio..." y las
+     * alternativas analizaban "bibliotecaria". El corrector cambio la oracion citada a "encargada"
+     * y dejo las alternativas igual: ninguna correspondia ya al enunciado. Por eso:
+     *   - una oracion citada no se reescribe, porque es el dato sobre el que se pregunta;
+     *   - una palabra que nombraban a la vez el enunciado y las alternativas no puede
+     *     desaparecer del enunciado mientras las alternativas la sigan usando.
+     */
+    static String incoherencia(String original, List<String> opcionesOriginales, String nuevo, List<String> opcionesNuevas) {
+        String nuevoNormal = normalizar(nuevo);
+        Matcher cita = CITA.matcher(original);
+        while (cita.find()) {
+            if (!nuevoNormal.contains(normalizar(cita.group(1)))) {
+                return "La reescritura cambia la oracion citada en el enunciado: \"" + cita.group(1).trim() + "\".";
+            }
+        }
+        Set<String> anclas = palabrasLargas(original);
+        anclas.retainAll(palabrasLargas(String.join(" ", opcionesOriginales)));
+        anclas.retainAll(palabrasLargas(String.join(" ", opcionesNuevas)));
+        anclas.removeAll(palabrasLargas(nuevo));
+        return anclas.isEmpty() ? null
+                : "El enunciado deja de nombrar lo que las alternativas citan: " + String.join(", ", anclas) + ".";
+    }
+
+    private static Set<String> palabrasLargas(String texto) {
+        Set<String> palabras = new LinkedHashSet<>();
+        Matcher m = PALABRAS.matcher(normalizar(texto));
+        while (m.find()) if (m.group().length() >= LARGO_ANCLA) palabras.add(m.group());
+        return palabras;
+    }
+
     /** Palabras criticas que estaban en el original y desaparecieron (o al reves). */
+    /**
+     * Palabras que en un enunciado suelen ser la consigna y no el contenido: "¿cuál es la opción
+     * correcta?" y "elige la respuesta" piden lo mismo. En dos mediciones, quitarlas o agregarlas
+     * explicó una cuarta parte de las reescrituras rechazadas. "Incorrecta" sigue protegida: si
+     * desaparece, la pregunta pide lo contrario.
+     */
+    private static final Set<String> CONSIGNA = Set.of("correcto", "correcta");
+    private static final Set<String> VERDAD = Set.of("verdadero", "verdadera");
+    private static final Set<String> FALSEDAD = Set.of("falso", "falsa");
+
     private static List<String> criticasFaltantes(String original, String nuevo) {
         List<String> diferencias = new ArrayList<>();
         Set<String> enOriginal = criticasDe(original);
         Set<String> enNuevo = criticasDe(nuevo);
+        // "¿Es verdadero o falso que...?" agrega las dos a la vez y no inclina la respuesta.
+        boolean marcoVerdaderoFalso = enNuevo.stream().anyMatch(VERDAD::contains) && enNuevo.stream().anyMatch(FALSEDAD::contains)
+                && enOriginal.stream().noneMatch(w -> VERDAD.contains(w) || FALSEDAD.contains(w));
         for (String palabra : enOriginal) {
-            if (!enNuevo.contains(palabra)) diferencias.add(palabra);
+            if (!enNuevo.contains(palabra) && !CONSIGNA.contains(palabra)) diferencias.add(palabra);
         }
         for (String palabra : enNuevo) {
-            if (!enOriginal.contains(palabra)) diferencias.add(palabra + " (anadida)");
+            if (enOriginal.contains(palabra) || CONSIGNA.contains(palabra)) continue;
+            if (marcoVerdaderoFalso && (VERDAD.contains(palabra) || FALSEDAD.contains(palabra))) continue;
+            diferencias.add(palabra + " (anadida)");
         }
         return diferencias;
     }

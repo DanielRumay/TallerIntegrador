@@ -48,6 +48,33 @@ public class ConocimientoBktService {
      * calcula el dominio posterior. Pura función matemática, sin efectos de lado — se
      * puede probar sin base de datos ni mocks.
      */
+    /**
+     * Probabilidad de acertar sin saber, según el formato. Un verdadero o falso se acierta la
+     * mitad de las veces al azar; usar 0,20 para todo inflaba el dominio en primaria, que
+     * responde sobre todo ese formato.
+     */
+    public static double adivinanzaPara(String tipoPregunta) {
+        if (tipoPregunta == null) return P_ADIVINANZA;
+        return switch (tipoPregunta.toUpperCase(java.util.Locale.ROOT)) {
+            case "VERDADERO_FALSO" -> 0.50;
+            case "OPCION_MULTIPLE", "VISUAL_QUIZ", "VIDEO_EXPLICATIVO" -> 0.25;
+            case "ABIERTA", "DETECCION_ERRORES" -> 0.05;
+            default -> P_ADIVINANZA;
+        };
+    }
+
+    public static double actualizarProbabilidad(double dominioPrevio, boolean acierto, double adivinanza) {
+        double posterior;
+        if (acierto) {
+            double numerador = dominioPrevio * (1 - P_DESLIZ);
+            posterior = numerador / (numerador + (1 - dominioPrevio) * adivinanza);
+        } else {
+            double numerador = dominioPrevio * P_DESLIZ;
+            posterior = numerador / (numerador + (1 - dominioPrevio) * (1 - adivinanza));
+        }
+        return posterior + (1 - posterior) * P_TRANSICION;
+    }
+
     public double actualizarProbabilidad(double dominioPrevio, boolean acierto) {
         double posteriorCondicionalAObservacion;
         if (acierto) {
@@ -81,6 +108,13 @@ public class ConocimientoBktService {
     @Transactional
     public void actualizar(Long usuarioId, Long cursoId, Long semanaId, String concepto,
                            String nivelBloom, boolean acierto) {
+        actualizar(usuarioId, cursoId, semanaId, concepto, nivelBloom, acierto, null);
+    }
+
+    /** @param tipoPregunta fija cuánto se pudo acertar por azar; null usa el valor general. */
+    @Transactional
+    public void actualizar(Long usuarioId, Long cursoId, Long semanaId, String concepto,
+                           String nivelBloom, boolean acierto, String tipoPregunta) {
         try {
             // Sin esto, "Fotosintesis", "La fotosintesis" y "fotosintesis" abrian tres filas
             // distintas y la evidencia del alumno quedaba repartida en tres trozos, ninguno
@@ -115,8 +149,15 @@ public class ConocimientoBktService {
                 semanaRepository.findById(semanaId).ifPresent(registro::setSemana);
             }
 
-            double nuevaProbabilidad = actualizarProbabilidad(registro.getProbabilidadDominio(), acierto);
+            double nuevaProbabilidad = actualizarProbabilidad(registro.getProbabilidadDominio(), acierto, adivinanzaPara(tipoPregunta));
             registro.setProbabilidadDominio(nuevaProbabilidad);
+            java.time.LocalDate hoy = java.time.LocalDate.now();
+            if (!hoy.equals(registro.getUltimoDiaEvidencia())) {
+                int previos = registro.getDiasConEvidencia() != null ? registro.getDiasConEvidencia()
+                        : (registro.getObservaciones() > 0 ? 1 : 0);
+                registro.setDiasConEvidencia(previos + 1);
+                registro.setUltimoDiaEvidencia(hoy);
+            }
             registro.setObservaciones(registro.getObservaciones() + 1);
             registro.setFechaActualizacion(LocalDateTime.now());
             repository.save(registro);

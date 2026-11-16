@@ -41,7 +41,25 @@ public class SemanaController {
     public ResponseEntity<SemanaDTO> subirArchivos(
             @PathVariable String semanaId,
             @RequestParam("archivos") List<MultipartFile> archivos) {
+        String grande = demasiadoGrande(archivos);
+        if (grande != null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, grande);
         return ResponseEntity.ok(semanaService.subirArchivos(idHasher.decode(semanaId), archivos));
+    }
+
+    /**
+     * Cada material se guarda en MongoDB como un documento, que no puede pasar de 16 MB. Un
+     * archivo más grande (un libro entero) va por «Subir libro por semanas», que lo parte.
+     */
+    static final long MAX_BYTES_MATERIAL = 15L * 1024 * 1024;
+
+    static String demasiadoGrande(List<MultipartFile> archivos) {
+        for (MultipartFile f : archivos) {
+            if (f != null && f.getSize() > MAX_BYTES_MATERIAL) {
+                return "«" + f.getOriginalFilename() + "» pesa " + Math.round(f.getSize() / 1048576.0)
+                        + " MB y un material admite hasta 15 MB. Si es un libro o cuaderno, usa «Subir libro por semanas»: lo parte por unidades.";
+            }
+        }
+        return null;
     }
 
     /**
@@ -58,6 +76,8 @@ public class SemanaController {
     public ResponseEntity<?> subirArchivosAsync(
             @PathVariable String semanaId,
             @RequestParam("archivos") List<MultipartFile> archivos) {
+        String grande = demasiadoGrande(archivos);
+        if (grande != null) return ResponseEntity.status(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", grande));
         try {
             String progresoId = ingestaAsincronaService.lanzar(idHasher.decode(semanaId), archivos);
             return ResponseEntity.accepted().body(Map.of(

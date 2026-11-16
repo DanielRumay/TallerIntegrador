@@ -3,6 +3,8 @@ package com.example.tallerintegrador.service.spike;
 import com.example.tallerintegrador.agents.preguntas.ComiteDePreguntasService;
 import com.example.tallerintegrador.agents.preguntas.CorrectorEstiloAgent;
 import com.example.tallerintegrador.agents.preguntas.ReactivoReescrito;
+import com.example.tallerintegrador.agents.preguntas.RedactorPorGrado;
+import com.example.tallerintegrador.agents.preguntas.ResolvedorCiego;
 import com.example.tallerintegrador.agents.preguntas.VerificadorDeLote;
 import com.example.tallerintegrador.service.metricas.MetricasEstandarizadasService;
 import com.example.tallerintegrador.service.ia.PerfilAudiencia;
@@ -54,6 +56,42 @@ public class ControlDeCalidadReactivos {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.tallerintegrador.service.util.VocabularioFrecuente vocabulario;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ResolvedorCiego resolvedor;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.tallerintegrador.service.util.CorrectorOrtografico ortografia;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private RedactorPorGrado redactor;
+
+    /** Resolver el lote sin ver la clave y descartar lo que no coincide. */
+    @Value("${app.resolvedor-ciego.habilitado:true}")
+    private boolean resolvedorHabilitado;
+
+    /**
+     * "directo": el generador escribe ya para el grado y el corrector arregla lo marcado.
+     * "dos-etapas": el generador fija el contenido y el redactor lo escribe para el grado.
+     * Se deja configurable para comparar los dos métodos con los mismos materiales.
+     */
+    @Value("${app.generacion.modo:directo}")
+    private String modoGeneracion;
+
+    public boolean enDosEtapas() {
+        return "dos-etapas".equalsIgnoreCase(modoGeneracion) && redactor != null;
+    }
+
+    /** Lo que se le pide al generador además, cuando la redacción para el grado va aparte. */
+    public static final String INSTRUCCION_PRIMERA_ETAPA = """
+
+            ETAPA 1 DE 2 (CONTENIDO). En este paso importa el contenido; la redacción final para el
+            grado se hace después. Asegura que la clave sea indiscutible según el material y que cada
+            alternativa incorrecta represente un error típico concreto de un estudiante de esa edad.
+            Agrega a cada pregunta dos campos: "idea_correcta" (la idea que debe dominar, en una
+            frase) y "errores_tipicos" (lista breve con el error que representa cada alternativa
+            incorrecta). Respeta el nivel de Bloom pedido.
+            """;
 
     @Value("${app.comite-preguntas.habilitado:false}")
     private boolean comiteHabilitado;
@@ -183,9 +221,15 @@ public class ControlDeCalidadReactivos {
      * @param audiencia para quien se escribe: fija el umbral de legibilidad y el lenguaje que
      *                  pide el corrector. Ver PerfilAudiencia.
      */
-    @SuppressWarnings("unchecked")
     public Resumen aplicar(List<Object> preguntas, String tipoPregunta, String contexto, String nivelBloom,
                            PerfilAudiencia audiencia) {
+        return aplicar(preguntas, tipoPregunta, contexto, nivelBloom, audiencia, topeRevisionMs);
+    }
+
+    /** @param topeMs cuando nadie está esperando, la revisión puede tomarse más tiempo. */
+    @SuppressWarnings("unchecked")
+    public Resumen aplicar(List<Object> preguntas, String tipoPregunta, String contexto, String nivelBloom,
+                           PerfilAudiencia audiencia, long topeMs) {
         PerfilAudiencia a = audiencia == null ? PerfilAudiencia.GENERAL : audiencia;
         double umbral = a.umbralInfleszO(umbralLegibilidad);
         if (preguntas == null || preguntas.isEmpty()) {
@@ -196,7 +240,7 @@ public class ControlDeCalidadReactivos {
 
         if (!comiteHabilitado) {
             if (correctorHabilitado || verificadorHabilitado) {
-                return sinComite(preguntas, tipoPregunta, contexto, nivelBloom, recibidos, legibilidadAntes, a, umbral);
+                return sinComite(preguntas, tipoPregunta, contexto, nivelBloom, recibidos, legibilidadAntes, a, umbral, topeMs);
             }
             log.debug("[CALIDAD] Comite y corrector desactivados");
             return new Resumen(recibidos, recibidos, 0, 0, legibilidadAntes, legibilidadAntes,
@@ -270,7 +314,7 @@ public class ControlDeCalidadReactivos {
         if (!pendientes.isEmpty()) {
             List<CompletableFuture<Boolean>> tareas = pendientes.stream()
                     .map(pc -> CompletableFuture.supplyAsync(
-                            () -> intentarCorregir(pc.reactivo(), tipoPregunta, pc.instruccion())))
+                            () -> intentarCorregir(pc.reactivo(), tipoPregunta, pc.instruccion()), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR))
                     .toList();
 
             for (int i = 0; i < pendientes.size(); i++) {
@@ -388,9 +432,10 @@ public class ControlDeCalidadReactivos {
      */
     private Resumen sinComite(List<Object> preguntas, String tipoPregunta, String contexto, String nivelBloom,
                               int recibidos, double legibilidadAntes,
-                              PerfilAudiencia audiencia, double umbral) {
+                              PerfilAudiencia audiencia, double umbral, long topeMs) {
         String instruccionClaridad = INSTRUCCION_CLARIDAD.formatted(audiencia.descripcion());
-        long bajoUmbralAntes = bajoUmbral(preguntas, umbral);
+        java.util.Set<String> terminosTema = terminosDelMaterial(contexto);
+        long bajoUmbralAntes = bajoUmbral(preguntas, umbral, terminosTema);
         List<Map<String, Object>> reactivos = new ArrayList<>();
         for (Object p : preguntas) {
             if (p instanceof Map<?, ?> m) reactivos.add((Map<String, Object>) m);
@@ -398,18 +443,35 @@ public class ControlDeCalidadReactivos {
 
         CompletableFuture<Map<Integer, VerificadorDeLote.VerificacionDeReactivo>> verificacion =
                 verificadorHabilitado && contexto != null && !contexto.isBlank()
-                        ? conTope(CompletableFuture.supplyAsync(() -> verificar(reactivos, contexto)), Map.of())
+                        ? conTope(CompletableFuture.supplyAsync(() -> verificar(reactivos, contexto), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Map.of(), topeMs)
                         : CompletableFuture.completedFuture(Map.of());
+        // El resolvedor y el redactor leen copias: así el redactor no cambia lo que el resolvedor
+        // está leyendo, y la decisión se toma sobre la pregunta tal como se generó.
+        List<Map<String, Object>> copias = reactivos.stream().map(r -> (Map<String, Object>) new LinkedHashMap<>(r)).toList();
+        CompletableFuture<Map<Integer, ResolvedorCiego.Resolucion>> resolucion =
+                resolvedorHabilitado && resolvedor != null
+                        ? conTope(CompletableFuture.supplyAsync(() -> resolver(copias, tipoPregunta, contexto), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Map.of(), topeMs)
+                        : CompletableFuture.completedFuture(Map.of());
+        boolean dosEtapas = enDosEtapas() && audiencia.esConocido();
+        // Si se acaba el tiempo durante la segunda vuelta, se usa lo que ya pasó la primera.
+        java.util.concurrent.atomic.AtomicReference<Map<Integer, Candidato>> parcial = new java.util.concurrent.atomic.AtomicReference<>(Map.of());
+        long inicioRedaccion = System.currentTimeMillis();
+        CompletableFuture<Map<Integer, Candidato>> redaccion = dosEtapas
+                ? conTope(CompletableFuture.supplyAsync(() -> redactar(copias, tipoPregunta, audiencia, contexto, umbral, parcial, inicioRedaccion, topeMs),
+                        com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), null, topeMs)
+                        .thenApply(m -> m == null ? parcial.get() : m)
+                : CompletableFuture.completedFuture(Map.of());
         AtomicBoolean revisionCerrada = new AtomicBoolean(false);
 
         // La instruccion depende del defecto: si la correcta se delata por su longitud, lo que
-        // hay que arreglar son las alternativas, no el enunciado.
+        // hay que arreglar son las alternativas, no el enunciado. En dos etapas el redactor
+        // reescribe todo el lote, y el corrector no se usa.
         List<CompletableFuture<Boolean>> tareas = reactivos.stream()
-                .filter(r -> correctorHabilitado && necesitaCorreccion(r, umbral, audiencia, contexto))
+                .filter(r -> !dosEtapas && correctorHabilitado && necesitaCorreccion(r, umbral, audiencia, contexto))
                 .map(r -> conTope(CompletableFuture.supplyAsync(() -> intentarCorregir(r, tipoPregunta,
                         ReactivoOpcionMultipleGuard.respuestaSeDelataPorLongitud(r)
                                 ? INSTRUCCION_LONGITUD
-                                : conVocabulario(instruccionClaridad, r, audiencia, contexto), revisionCerrada)), Boolean.FALSE))
+                                : conVocabulario(instruccionClaridad, r, audiencia, contexto), revisionCerrada), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Boolean.FALSE, topeMs))
                 .toList();
 
         int corregidos = 0;
@@ -422,26 +484,149 @@ public class ControlDeCalidadReactivos {
         }
 
         Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones = verificacion.join();
+        Map<Integer, ResolvedorCiego.Resolucion> resoluciones = resolucion.join();
+        corregidos += aplicarRedaccion(reactivos, redaccion.join(), tipoPregunta);
+        if (dosEtapas) corregidos += emparejarLargos(reactivos, tipoPregunta, revisionCerrada, inicioRedaccion, topeMs);
         // Una correccion que llegue despues del tope ya no puede tocar lo que se esta entregando.
         synchronized (revisionCerrada) {
             revisionCerrada.set(true);
         }
-        int descartados = aplicarVerificacion(preguntas, reactivos, verificaciones, nivelBloom);
+        int descartados = aplicarVerificacion(preguntas, reactivos, verificaciones, resoluciones, tipoPregunta, nivelBloom)
+                + descartarFueraDeNivel(preguntas, audiencia, contexto);
+        restaurarTildes(preguntas, contexto);
+        corregirOrtografia(preguntas, tipoPregunta);
 
         double legibilidadDespues = legibilidadMedia(preguntas);
         log.info("[COBERTURA] {} conceptos distintos por reactivo entregado",
                 String.format("%.2f", coberturaDeConceptos(preguntas)));
-        log.info("[CALIDAD] Solo corrector · {} reactivos · {} reescritos · legibilidad {} -> {} ({}) · "
+        log.info("[CALIDAD] " + (dosEtapas ? "Dos etapas" : "Solo corrector") + " · {} reactivos · {} reescritos · legibilidad {} -> {} ({}) · "
                         + "ciclo {} umbral {}: {} -> {} bajo el umbral",
                 recibidos, corregidos, legibilidadAntes, legibilidadDespues,
                 metricas.nivelInflesz(legibilidadDespues), audiencia.ciclo() == null ? "?" : audiencia.ciclo(),
-                umbral, bajoUmbralAntes, bajoUmbral(preguntas, umbral));
+                umbral, bajoUmbralAntes, bajoUmbral(preguntas, umbral, terminosTema));
         return new Resumen(recibidos, recibidos - descartados, corregidos, descartados,
                 legibilidadAntes, legibilidadDespues, metricas.nivelInflesz(legibilidadDespues));
     }
 
-    private <V> CompletableFuture<V> conTope(CompletableFuture<V> tarea, V siSeAcaba) {
-        return topeRevisionMs > 0 ? tarea.completeOnTimeout(siSeAcaba, topeRevisionMs, TimeUnit.MILLISECONDS) : tarea;
+    /**
+     * Último recurso contra la clave delatada por su largo: si después del redactor la correcta
+     * sigue siendo bastante más larga, el corrector empareja las alternativas. Solo con tiempo de
+     * sobra, es decir, al preparar el banco y no con el alumno esperando.
+     */
+    private int emparejarLargos(List<Map<String, Object>> reactivos, String tipoPregunta, AtomicBoolean revisionCerrada,
+                                long inicio, long topeMs) {
+        if (!correctorHabilitado) return 0;
+        long restante = topeMs > 0 ? topeMs - (System.currentTimeMillis() - inicio) : 0;
+        if (topeMs > 0 && restante < TOPE_MINIMO_SEGUNDA_VUELTA_MS / 2) return 0;
+        List<CompletableFuture<Boolean>> tareas = reactivos.stream()
+                .filter(r -> !esRubrica(r, tipoPregunta) && ReactivoOpcionMultipleGuard.claveDelataPorLargo(r))
+                .map(r -> conTope(CompletableFuture.supplyAsync(() -> intentarCorregir(r, tipoPregunta,
+                        INSTRUCCION_LONGITUD + "\n\n" + ReactivoOpcionMultipleGuard.explicarLargo(opciones(r), texto(r, "respuesta_correcta")),
+                        revisionCerrada), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Boolean.FALSE, restante))
+                .toList();
+        int arreglados = 0;
+        for (var t : tareas) {
+            try {
+                if (t.join()) arreglados++;
+            } catch (Exception e) {
+                log.debug("[CALIDAD] Un emparejado de largos no terminó: {}", e.getMessage());
+            }
+        }
+        if (!tareas.isEmpty()) log.info("[CALIDAD] Clave más larga que las demás: {} de {} emparejadas por el corrector", arreglados, tareas.size());
+        return arreglados;
+    }
+
+    private <V> CompletableFuture<V> conTope(CompletableFuture<V> tarea, V siSeAcaba, long topeMs) {
+        return topeMs > 0 ? tarea.completeOnTimeout(siSeAcaba, topeMs, TimeUnit.MILLISECONDS) : tarea;
+    }
+
+    /**
+     * En primaria no se entrega un término técnico que ni el material enseña ni pertenece al
+     * español corriente, como "sintagma". La lista de frecuencias sale de subtítulos y castiga
+     * palabras escolares ("verbo", "identifica"), así que aquí solo cuentan las ausentes de ella.
+     */
+    @SuppressWarnings("unchecked")
+    private int descartarFueraDeNivel(List<Object> preguntas, PerfilAudiencia audiencia, String contexto) {
+        if (vocabulario == null || !audiencia.esConocido() || audiencia.secundaria()) return 0;
+        List<Object> fuera = preguntas.stream().filter(p -> {
+            if (!(p instanceof Map<?, ?> m)) return false;
+            Map<String, Object> r = (Map<String, Object>) m;
+            String alternativas = esRubrica(r, null) ? "" : " " + String.join(". ", opciones(r));
+            return !vocabulario.desconocidasPara(texto(r, "enunciado") + alternativas, contexto).isEmpty();
+        }).toList();
+        if (fuera.isEmpty() || fuera.size() >= preguntas.size()) return 0;
+        log.info("[CALIDAD] {} reactivos descartados por vocabulario fuera del nivel", fuera.size());
+        preguntas.removeAll(fuera);
+        return fuera.size();
+    }
+
+    private static final java.util.regex.Pattern PALABRA_LARGA = java.util.regex.Pattern.compile("\\p{L}{5,}");
+
+    private static String sinTildes(String palabra) {
+        return palabra.toLowerCase().replace('á', 'a').replace('é', 'e').replace('í', 'i')
+                .replace('ó', 'o').replace('ú', 'u').replace('ü', 'u');
+    }
+
+    /** Palabras que el material escribe siempre con tilde; la clave es su forma sin ella. */
+    static Map<String, String> tildesDelMaterial(String material) {
+        Map<String, String> tildes = new java.util.HashMap<>();
+        java.util.Set<String> sinTilde = new java.util.HashSet<>();
+        java.util.regex.Matcher m = PALABRA_LARGA.matcher(material);
+        while (m.find()) {
+            String palabra = m.group().toLowerCase();
+            String clave = sinTildes(palabra);
+            if (clave.equals(palabra)) sinTilde.add(clave);
+            else tildes.put(clave, palabra);
+        }
+        tildes.keySet().removeAll(sinTilde);
+        return tildes;
+    }
+
+    /** El modelo a veces devuelve "oracion" o "nucleo": en un curso de Comunicación no se puede. */
+    static String conTildes(String texto, Map<String, String> tildes) {
+        if (texto == null || tildes.isEmpty()) return texto;
+        return PALABRA_LARGA.matcher(texto).replaceAll(r -> {
+            String palabra = r.group();
+            String acentuada = tildes.get(palabra);
+            if (acentuada == null && !palabra.isEmpty() && Character.isUpperCase(palabra.charAt(0))) {
+                acentuada = tildes.get(palabra.toLowerCase());
+                if (acentuada != null) acentuada = Character.toUpperCase(acentuada.charAt(0)) + acentuada.substring(1);
+            }
+            return java.util.regex.Matcher.quoteReplacement(acentuada == null ? palabra : acentuada);
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void restaurarTildes(List<Object> preguntas, String contexto) {
+        if (contexto == null || contexto.isBlank()) return;
+        Map<String, String> tildes = tildesDelMaterial(contexto);
+        for (Object p : preguntas) {
+            if (!(p instanceof Map<?, ?> m)) continue;
+            Map<String, Object> r = (Map<String, Object>) m;
+            for (String campo : List.of("enunciado", "respuesta_correcta", "justificacion_pregunta")) {
+                if (r.get(campo) instanceof String s) r.put(campo, conTildes(s, tildes));
+            }
+            if (r.get("opciones_o_respuesta") instanceof List<?> lista) {
+                r.put("opciones_o_respuesta", lista.stream().map(o -> (Object) conTildes(String.valueOf(o), tildes)).toList());
+            }
+        }
+    }
+
+    /** Tildes con LanguageTool, si está configurado. La clave sigue a su alternativa corregida. */
+    @SuppressWarnings("unchecked")
+    private void corregirOrtografia(List<Object> preguntas, String tipoPregunta) {
+        if (ortografia == null || !ortografia.activo()) return;
+        for (Object p : preguntas) {
+            if (!(p instanceof Map<?, ?> m)) continue;
+            Map<String, Object> r = (Map<String, Object>) m;
+            int clave = indiceDeLaClave(r, tipoPregunta);
+            r.put("enunciado", ortografia.corregirTildes(texto(r, "enunciado")));
+            if (esRubrica(r, tipoPregunta)) continue;
+            List<String> lista = opciones(r).stream().map(ortografia::corregirTildes).toList();
+            if (lista.isEmpty()) continue;
+            r.put("opciones_o_respuesta", lista);
+            if (clave > 0) r.put("respuesta_correcta", lista.get(clave - 1));
+        }
     }
 
     private boolean necesitaCorreccion(Map<String, Object> reactivo, double umbral, PerfilAudiencia audiencia, String contexto) {
@@ -505,30 +690,293 @@ public class ControlDeCalidadReactivos {
         }
     }
 
-    private int aplicarVerificacion(List<Object> preguntas, List<Map<String, Object>> reactivos,
-                                    Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones, String nivelBloom) {
-        if (verificaciones.isEmpty()) return 0;
+    int aplicarVerificacion(List<Object> preguntas, List<Map<String, Object>> reactivos,
+                            Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones,
+                            Map<Integer, ResolvedorCiego.Resolucion> resoluciones,
+                            String tipoPregunta, String nivelBloom) {
+        if (verificaciones.isEmpty() && resoluciones.isEmpty()) return 0;
         List<Map<String, Object>> sinSustento = new ArrayList<>();
-        int nivelDistinto = 0;
+        int nivelDistinto = 0, desacuerdos = 0;
         for (int i = 0; i < reactivos.size(); i++) {
+            Map<String, Object> r = reactivos.get(i);
             VerificadorDeLote.VerificacionDeReactivo v = verificaciones.get(i + 1);
-            if (v == null) continue;
-            reactivos.get(i).put("nivel_bloom_estimado", v.nivelBloomEstimado());
-            if (nivelBloom != null && !nivelBloom.equalsIgnoreCase(String.valueOf(v.nivelBloomEstimado()))) nivelDistinto++;
-            if (!v.respuestaSustentada()) {
-                log.info("[VERIFICADOR] Reactivo descartado: la respuesta no se sostiene en el material. Evidencia: {}", v.evidencia());
-                sinSustento.add(reactivos.get(i));
+            if (v != null) {
+                // Se compara el dominio de TIMSS, no el nivel de Bloom: ver DominioCognitivo.
+                var pedido = com.example.tallerintegrador.service.ia.DominioCognitivo.de(nivelBloom);
+                var estimado = com.example.tallerintegrador.service.ia.DominioCognitivo.de(String.valueOf(v.nivelBloomEstimado()));
+                r.put("nivel_bloom_estimado", v.nivelBloomEstimado());
+                if (pedido != null) r.put("dominio_cognitivo", pedido.nombre());
+                if (estimado != null) r.put("dominio_estimado", estimado.nombre());
+                if (pedido != null && pedido != estimado) nivelDistinto++;
+                if (!v.respuestaSustentada()) {
+                    log.info("[VERIFICADOR] Reactivo descartado: la respuesta no se sostiene en el material. Evidencia: {}", v.evidencia());
+                    sinSustento.add(r);
+                    continue;
+                }
+            }
+            ResolvedorCiego.Resolucion s = resoluciones.get(i + 1);
+            int clave = indiceDeLaClave(r, tipoPregunta);
+            if (s != null && clave > 0 && (s.eleccion() != clave || !s.unicaDefendible())) {
+                desacuerdos++;
+                log.info("[RESOLVEDOR] Reactivo descartado: la clave es {} y resolviendo sin verla salio {} (unica: {}). {} | {}",
+                        clave, s.eleccion(), s.unicaDefendible(), s.motivo(), texto(r, "enunciado"));
+                sinSustento.add(r);
             }
         }
-        log.info("[VERIFICADOR] {} reactivos · nivel solicitado {} · {} con otro nivel estimado · {} sin sustento",
-                reactivos.size(), nivelBloom, nivelDistinto, sinSustento.size());
-        // Rechazar el lote entero suele ser un fallo del verificador, no de todas las preguntas.
+        log.info("[VERIFICADOR] {} reactivos · nivel solicitado {} · {} con otro nivel estimado · {} descartados · {} en desacuerdo con el resolvedor ciego",
+                reactivos.size(), nivelBloom, nivelDistinto, sinSustento.size(), desacuerdos);
+        // Rechazar el lote entero suele ser un fallo de la revision, no de todas las preguntas.
         if (sinSustento.size() >= preguntas.size()) {
             log.warn("[VERIFICADOR] Rechazo todo el lote: se conserva para no dejar al alumno sin evaluacion");
             return 0;
         }
         preguntas.removeAll(sinSustento);
         return sinSustento.size();
+    }
+
+    /** Posición de la clave entre las alternativas, desde 1; 0 si no se puede resolver a ciegas. */
+    int indiceDeLaClave(Map<String, Object> reactivo, String tipoPregunta) {
+        if (esRubrica(reactivo, tipoPregunta) || "DETECCION_ERRORES".equalsIgnoreCase(tipoPregunta)) return 0;
+        List<String> lista = opciones(reactivo);
+        String clave = normal(texto(reactivo, "respuesta_correcta"));
+        if (lista.size() < 2 || clave.isBlank()) return 0;
+        for (int i = 0; i < lista.size(); i++) if (normal(lista.get(i)).equals(clave)) return i + 1;
+        String claveSinEtiqueta = clave.replaceFirst("^[a-z]\\s*[).:-]\\s*", "");
+        for (int i = 0; i < lista.size(); i++) {
+            if (normal(lista.get(i)).replaceFirst("^[a-z]\\s*[).:-]\\s*", "").equals(claveSinEtiqueta)) return i + 1;
+        }
+        return 0;
+    }
+
+    private static String normal(String s) {
+        return java.text.Normalizer.normalize(s == null ? "" : s.trim().toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("\\s+", " ");
+    }
+
+    private String material(String contexto) {
+        return contexto == null || contexto.isBlank() ? "(sin material: usa lo que sabe un docente del área)"
+                : contexto.substring(0, Math.min(contexto.length(), MAX_MATERIAL_VERIFICADOR));
+    }
+
+    /** Si el resolvedor falla, no descarta nada: es una revisión adicional, no una condición. */
+    private Map<Integer, ResolvedorCiego.Resolucion> resolver(List<Map<String, Object>> reactivos, String tipoPregunta, String contexto) {
+        StringBuilder listado = new StringBuilder("MATERIAL:\n").append(material(contexto)).append("\n\nPREGUNTAS:\n");
+        int resolubles = 0;
+        for (int i = 0; i < reactivos.size(); i++) {
+            Map<String, Object> r = reactivos.get(i);
+            if (indiceDeLaClave(r, tipoPregunta) == 0) continue;
+            resolubles++;
+            listado.append("[id ").append(i + 1).append("] ").append(texto(r, "enunciado")).append('\n');
+            List<String> lista = opciones(r);
+            for (int k = 0; k < lista.size(); k++) listado.append("  ").append(k + 1).append(". ").append(lista.get(k)).append('\n');
+            listado.append('\n');
+        }
+        if (resolubles == 0) return Map.of();
+        try {
+            Map<Integer, ResolvedorCiego.Resolucion> porId = new LinkedHashMap<>();
+            for (ResolvedorCiego.Resolucion s : resolvedor.resolver(listado.toString()).content().resoluciones()) porId.put(s.id(), s);
+            return porId;
+        } catch (Exception e) {
+            log.warn("[RESOLVEDOR] No respondio; no se descarta nada por esta via: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /** Una redacción propuesta, ya revisada por las guardas. */
+    record Candidato(Map<String, Object> version, CorreccionEstiloGuard.Veredicto veredicto, String cambios, double legibilidad) {
+        boolean sirve() { return veredicto.valido() && version != null; }
+    }
+
+    /** La segunda vuelta solo se intenta si queda al menos esta fracción del tope de revisión. */
+    static final double FRACCION_PARA_SEGUNDA_VUELTA = 0.5;
+    static final long TOPE_MINIMO_SEGUNDA_VUELTA_MS = 15_000;
+
+    /**
+     * Primera vuelta para todo el lote; segunda, con la medición concreta, para lo que quedó bajo
+     * el umbral del ciclo o fue rechazado. En la medición del 13 de noviembre, la mitad de las
+     * preguntas seguía bajo el umbral tras una sola vuelta. Solo hay segunda vuelta con tiempo de
+     * sobra, es decir, cuando la charla se prepara antes de que el alumno la pida.
+     */
+    private Map<Integer, Candidato> redactar(List<Map<String, Object>> reactivos, String tipoPregunta, PerfilAudiencia audiencia,
+                                             String contexto, double umbral,
+                                             java.util.concurrent.atomic.AtomicReference<Map<Integer, Candidato>> parcial,
+                                             long inicio, long topeMs) {
+        Map<Integer, Candidato> mejores = new LinkedHashMap<>();
+        Map<Integer, String> pendientes = new LinkedHashMap<>();
+        java.util.Set<String> terminos = terminosDelMaterial(contexto);
+        // La clave más larga que las demás se avisa desde la primera vuelta: el redactor reescribe
+        // todo el lote y sin el aviso la conservaba (prueba con material real, 15/11/2026).
+        for (int i = 0; i < reactivos.size(); i++) {
+            Map<String, Object> r = reactivos.get(i);
+            pendientes.put(i + 1, !esRubrica(r, tipoPregunta) && ReactivoOpcionMultipleGuard.claveDelataPorLargo(r)
+                    ? ReactivoOpcionMultipleGuard.explicarLargo(opciones(r), texto(r, "respuesta_correcta")) : null);
+        }
+        for (int vuelta = 1; vuelta <= 2 && !pendientes.isEmpty(); vuelta++) {
+            if (vuelta == 2 && (topeMs < TOPE_MINIMO_SEGUNDA_VUELTA_MS
+                    || System.currentTimeMillis() - inicio > topeMs * FRACCION_PARA_SEGUNDA_VUELTA)) break;
+            Map<Integer, RedactorPorGrado.Redaccion> propuestas = pedirRedaccion(reactivos, pendientes, tipoPregunta, audiencia, contexto);
+            Map<Integer, String> siguientes = new LinkedHashMap<>();
+            for (var e : propuestas.entrySet()) {
+                int id = e.getKey();
+                if (id < 1 || id > reactivos.size() || !pendientes.containsKey(id)) continue;
+                Candidato c = evaluar(reactivos.get(id - 1), e.getValue(), tipoPregunta);
+                if (c == null) continue;
+                Candidato previo = mejores.get(id);
+                if (previo == null || (c.sirve() && mejorQue(c, previo))) mejores.put(id, c);
+                Candidato elegido = mejores.get(id);
+                if (!elegido.sirve()) {
+                    siguientes.put(id, "Tu versión anterior se rechazó porque " + elegido.veredicto().motivo()
+                            + " Vuelve a intentarlo respetando esa regla.");
+                } else if (ReactivoOpcionMultipleGuard.claveDelataPorLargo(elegido.version())) {
+                    siguientes.put(id, ReactivoOpcionMultipleGuard.explicarLargo(opciones(elegido.version()), texto(elegido.version(), "respuesta_correcta")));
+                } else if (legibilidadSinTerminos(texto(elegido.version(), "enunciado"), terminos) < umbral && audiencia.palabrasPorOracionMeta() > 0) {
+                    siguientes.put(id, "Tu versión anterior (\"" + texto(elegido.version(), "enunciado") + "\") tiene un índice de legibilidad de "
+                            + Math.round(legibilidadSinTerminos(texto(elegido.version(), "enunciado"), terminos)) + " (sin contar los términos del tema, que se quedan) y la meta para este grado es " + Math.round(umbral)
+                            + ". Usa oraciones de " + audiencia.palabrasPorOracionMeta()
+                            + " palabras como máximo y palabras más comunes, sin bajar la exigencia.");
+                }
+            }
+            parcial.set(Map.copyOf(mejores));
+            if (vuelta == 1) {
+                log.info("[REDACTOR] Primera vuelta: {} aceptables · {} para segunda vuelta",
+                        mejores.values().stream().filter(Candidato::sirve).count(), siguientes.size());
+            }
+            pendientes = siguientes;
+        }
+        return mejores;
+    }
+
+    /** Gana la versión que no delata la clave por su largo; entre iguales, la que se lee mejor. */
+    static boolean mejorQue(Candidato c, Candidato previo) {
+        if (!previo.sirve()) return true;
+        boolean delataC = ReactivoOpcionMultipleGuard.claveDelataPorLargo(c.version());
+        boolean delataPrevio = ReactivoOpcionMultipleGuard.claveDelataPorLargo(previo.version());
+        if (delataC != delataPrevio) return !delataC;
+        return c.legibilidad() > previo.legibilidad();
+    }
+
+    private Map<Integer, RedactorPorGrado.Redaccion> pedirRedaccion(List<Map<String, Object>> reactivos, Map<Integer, String> cuales,
+                                                                     String tipoPregunta, PerfilAudiencia audiencia, String contexto) {
+        StringBuilder listado = new StringBuilder("ESTUDIANTE QUE LEERÁ LAS PREGUNTAS:\n")
+                .append(audiencia.instruccion()).append("\n\nPREGUNTAS:\n");
+        for (var e : cuales.entrySet()) {
+            Map<String, Object> r = reactivos.get(e.getKey() - 1);
+            listado.append("[id ").append(e.getKey()).append("] ").append(texto(r, "enunciado")).append('\n');
+            if (!esRubrica(r, tipoPregunta)) {
+                List<String> lista = opciones(r);
+                for (int k = 0; k < lista.size(); k++) listado.append("  ").append(k + 1).append(". ").append(lista.get(k)).append('\n');
+                listado.append("  Correcta: ").append(texto(r, "respuesta_correcta")).append('\n');
+            } else {
+                listado.append("  (pregunta abierta: devuelve opciones vacías)\n");
+            }
+            if (r.get("idea_correcta") != null) listado.append("  Idea que mide: ").append(texto(r, "idea_correcta")).append('\n');
+            if (r.get("errores_tipicos") != null) listado.append("  Errores típicos: ").append(texto(r, "errores_tipicos")).append('\n');
+            List<String> raras = rarasParaLaEdad(r, audiencia, contexto);
+            if (!raras.isEmpty()) listado.append("  Palabras difíciles para esa edad: ").append(String.join(", ", raras)).append('\n');
+            if (e.getValue() != null) listado.append("  REVISIÓN: ").append(e.getValue()).append('\n');
+            listado.append('\n');
+        }
+        try {
+            Map<Integer, RedactorPorGrado.Redaccion> porId = new LinkedHashMap<>();
+            for (RedactorPorGrado.Redaccion x : redactor.redactar(listado.toString()).content().redacciones()) porId.put(x.id(), x);
+            return porId;
+        } catch (Exception e) {
+            log.warn("[REDACTOR] No respondio: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * Cada alternativa redactada se parece más a la original de su misma posición que a
+     * cualquier otra. Si no, el redactor las reordenó o cambió su contenido, y la clave podría
+     * quedar apuntando a otra.
+     */
+    static boolean mismasPosiciones(List<String> antes, List<String> despues) {
+        for (int i = 0; i < antes.size(); i++) {
+            java.util.Set<String> original = palabrasDe(antes.get(i));
+            double propia = parecido(original, palabrasDe(despues.get(i)));
+            if (original.size() >= 2 && propia == 0) return false;
+            for (int k = 0; k < despues.size(); k++) {
+                if (k != i && parecido(original, palabrasDe(despues.get(k))) > propia) return false;
+            }
+        }
+        return true;
+    }
+
+    private static java.util.Set<String> palabrasDe(String s) {
+        java.util.Set<String> p = new java.util.HashSet<>();
+        for (String w : normal(s).replaceFirst("^[a-z]\\s*[).:-]\\s*", "").split("[^\\p{L}\\d]+")) if (w.length() >= 3) p.add(w);
+        return p;
+    }
+
+    private static double parecido(java.util.Set<String> a, java.util.Set<String> b) {
+        if (a.isEmpty() && b.isEmpty()) return 1;
+        java.util.Set<String> comun = new java.util.HashSet<>(a);
+        comun.retainAll(b);
+        java.util.Set<String> union = new java.util.HashSet<>(a);
+        union.addAll(b);
+        return (double) comun.size() / union.size();
+    }
+
+    /**
+     * En la primera muestra real, 12 de 20 redacciones rechazadas lo fueron solo por acortar el
+     * enunciado por debajo del 60 %. Para el redactor el piso baja al 45 %.
+     */
+    static final double PROPORCION_MINIMA_REDACTOR = 0.45;
+
+    /** Cuánto puede empeorar la legibilidad en una redacción aceptada (puntos de Szigriszt). */
+    private static final double TOLERANCIA_LEGIBILIDAD = 3.0;
+
+    /** Revisa una redacción con las mismas guardas que el corrector; null si no cambia nada. */
+    Candidato evaluar(Map<String, Object> r, RedactorPorGrado.Redaccion x, String tipoPregunta) {
+        String enunciado = texto(r, "enunciado");
+        // Si devolvió el enunciado vacío, es que lo dejó como estaba.
+        String nuevo = x.enunciado() == null || x.enunciado().isBlank() ? enunciado : x.enunciado().trim();
+        List<String> antes = esRubrica(r, tipoPregunta) ? List.of() : opciones(r);
+        List<String> despues = antes.isEmpty() || x.opciones() == null || x.opciones().isEmpty() ? antes : x.opciones();
+        if (enunciado.trim().equals(nuevo) && despues.equals(antes)) return null;
+        int claveAntes = indiceDeLaClave(r, tipoPregunta);
+        boolean alineadas = despues.size() == antes.size() && mismasPosiciones(antes, despues);
+        // Si las alternativas siguen en su sitio, la clave es la nueva redacción de la misma.
+        String claveNueva = alineadas && claveAntes > 0 ? despues.get(claveAntes - 1) : texto(r, "respuesta_correcta");
+        CorreccionEstiloGuard.Veredicto v = !alineadas
+                ? CorreccionEstiloGuard.Veredicto.no("las alternativas cambiaron de orden o de contenido.")
+                : CorreccionEstiloGuard.revisar(enunciado, antes, claveNueva, nuevo, despues, PROPORCION_MINIMA_REDACTOR);
+        double legibilidad = metricas.calcularPerspicuidadSzigriszt(nuevo);
+        if (v.valido() && !nuevo.equals(enunciado.trim())
+                && legibilidad < metricas.calcularPerspicuidadSzigriszt(enunciado) - TOLERANCIA_LEGIBILIDAD) {
+            v = CorreccionEstiloGuard.Veredicto.no("la redacción se lee peor que la original.");
+        }
+        Map<String, Object> copia = new LinkedHashMap<>(r);
+        copia.put("enunciado", nuevo);
+        if (!antes.isEmpty()) {
+            copia.put("opciones_o_respuesta", despues);
+            if (claveAntes > 0) copia.put("respuesta_correcta", claveNueva);
+        }
+        if (v.valido() && !pasaGuardasDeTipo(copia, tipoPregunta)) {
+            v = CorreccionEstiloGuard.Veredicto.no("no pasa la guarda de " + tipoPregunta + ".");
+        }
+        return new Candidato(copia, v, x.cambios(), legibilidad);
+    }
+
+    /** Aplica la mejor redacción aceptada de cada pregunta; las rechazadas dejan la primera etapa. */
+    int aplicarRedaccion(List<Map<String, Object>> reactivos, Map<Integer, Candidato> candidatos, String tipoPregunta) {
+        int aplicadas = 0, rechazadas = 0;
+        for (int i = 0; i < reactivos.size(); i++) {
+            Candidato c = candidatos.get(i + 1);
+            if (c == null) continue;
+            if (!c.sirve()) {
+                rechazadas++;
+                log.info("[REDACTOR] Se conserva la primera etapa: {}", c.veredicto().motivo());
+                continue;
+            }
+            Map<String, Object> r = reactivos.get(i);
+            r.putAll(c.version());
+            r.put("correccion_estilo", c.cambios());
+            aplicadas++;
+        }
+        if (!candidatos.isEmpty()) log.info("[REDACTOR] {} redactadas para el grado · {} rechazadas por la guarda", aplicadas, rechazadas);
+        return aplicadas;
     }
 
     private boolean intentarCorregir(Map<String, Object> reactivo, String tipoPregunta, String instruccion) {
@@ -554,8 +1002,27 @@ public class ControlDeCalidadReactivos {
             return false;
         }
 
+        List<String> opcionesNuevas = reescrito.opciones();
+        // Si la correcta se reescribió (por ejemplo, al condensarla), la clave es la nueva redacción
+        // de la misma posición; si las alternativas se reordenaron, la guarda lo rechaza.
+        String claveNueva = respuesta;
+        int indiceClave = indiceDeLaClave(reactivo, tipoPregunta);
+        if (!opciones.isEmpty() && opcionesNuevas != null && opcionesNuevas.size() == opciones.size() && indiceClave > 0
+                && !opcionesNuevas.contains(respuesta) && mismasPosiciones(opciones, opcionesNuevas)) {
+            claveNueva = opcionesNuevas.get(indiceClave - 1);
+        }
         CorreccionEstiloGuard.Veredicto veredicto = CorreccionEstiloGuard.revisar(
-                enunciado, opciones, respuesta, reescrito.enunciado(), reescrito.opciones());
+                enunciado, opciones, claveNueva, reescrito.enunciado(), opcionesNuevas);
+        if (!veredicto.valido() && !opciones.isEmpty()) {
+            // Si solo estropeó las alternativas, el enunciado mejorado todavía sirve.
+            CorreccionEstiloGuard.Veredicto soloEnunciado = CorreccionEstiloGuard.revisar(
+                    enunciado, opciones, respuesta, reescrito.enunciado(), opciones);
+            if (soloEnunciado.valido()) {
+                veredicto = soloEnunciado;
+                opcionesNuevas = opciones;
+                claveNueva = respuesta;
+            }
+        }
         if (!veredicto.valido()) {
             log.info("[CALIDAD] Correccion descartada: {}", veredicto.motivo());
             return false;
@@ -563,8 +1030,9 @@ public class ControlDeCalidadReactivos {
 
         Map<String, Object> copia = new LinkedHashMap<>(reactivo);
         copia.put("enunciado", reescrito.enunciado());
-        if (!opciones.isEmpty() && reescrito.opciones() != null && !reescrito.opciones().isEmpty()) {
-            copia.put("opciones_o_respuesta", reescrito.opciones());
+        if (!opciones.isEmpty() && opcionesNuevas != null && !opcionesNuevas.isEmpty()) {
+            copia.put("opciones_o_respuesta", opcionesNuevas);
+            copia.put("respuesta_correcta", claveNueva);
         }
         if (!pasaGuardasDeTipo(copia, tipoPregunta)) {
             log.info("[CALIDAD] Correccion descartada: no pasa la guarda de {}", tipoPregunta);
@@ -608,10 +1076,45 @@ public class ControlDeCalidadReactivos {
 
     @SuppressWarnings("unchecked")
     private long bajoUmbral(List<Object> preguntas, double umbral) {
+        return bajoUmbral(preguntas, umbral, java.util.Set.of());
+    }
+
+    private long bajoUmbral(List<Object> preguntas, double umbral, java.util.Set<String> terminos) {
         return preguntas.stream()
                 .filter(p -> p instanceof Map<?, ?>)
-                .filter(p -> metricas.calcularPerspicuidadSzigriszt(texto((Map<String, Object>) p, "enunciado")) < umbral)
+                .filter(p -> legibilidadSinTerminos(texto((Map<String, Object>) p, "enunciado"), terminos) < umbral)
                 .count();
+    }
+
+    /**
+     * Palabras largas del material (7 letras o más), normalizadas. Son el vocabulario del tema:
+     * "dióxido", "temperatura", "conductividad". La prueba con material real del 15/11/2026 mostró
+     * que, sin ellas, solo 2 de 30 preguntas de secundaria quedaban bajo el umbral, frente a 11 con
+     * ellas: la fórmula de Szigriszt cuenta sílabas y castiga justo lo que no se debe simplificar.
+     */
+    private static final java.util.regex.Pattern PALABRA_DE_TEMA = java.util.regex.Pattern.compile("\\p{L}{7,}");
+
+    static java.util.Set<String> terminosDelMaterial(String material) {
+        java.util.Set<String> t = new java.util.HashSet<>();
+        if (material == null) return t;
+        // Desde 7 letras: "dióxido" y "carbono" tienen siete.
+        java.util.regex.Matcher m = PALABRA_DE_TEMA.matcher(material);
+        while (m.find()) t.add(normal(m.group()));
+        return t;
+    }
+
+    /**
+     * Legibilidad de Szigriszt con los términos del material reemplazados por una palabra corta: mide
+     * cómo está escrito el enunciado, no el vocabulario técnico que el alumno debe aprender.
+     */
+    double legibilidadSinTerminos(String enunciado, java.util.Set<String> terminos) {
+        if (enunciado == null) return 0;
+        if (terminos == null || terminos.isEmpty()) return metricas.calcularPerspicuidadSzigriszt(enunciado);
+        java.util.regex.Matcher m = PALABRA_DE_TEMA.matcher(enunciado);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) m.appendReplacement(sb, terminos.contains(normal(m.group())) ? "tema" : m.group());
+        m.appendTail(sb);
+        return metricas.calcularPerspicuidadSzigriszt(sb.toString());
     }
 
     @SuppressWarnings("unchecked")

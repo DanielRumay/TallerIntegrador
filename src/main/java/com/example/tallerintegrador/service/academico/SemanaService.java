@@ -34,6 +34,11 @@ public class SemanaService {
     private final RagIngestionService ragIngestionService;
     private final ArchivoService archivoService;
 
+    /** Mapa, banco, clase y hojas del material, en segundo plano. Perezoso para no crear un ciclo de beans. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.example.tallerintegrador.service.repaso.PreparacionDeMaterial preparacion;
+
     public SemanaDTO obtenerSemana(Long semanaId) {
         Semana semana = semanaRepository.findById(semanaId)
                 .orElseThrow(() -> new RuntimeException("Semana no encontrada"));
@@ -56,6 +61,7 @@ public class SemanaService {
                 material.setVisible(true);
 
                 materialRepository.save(material);
+                programarHojas(material.getId());
 
                 // Si la semana todavía no tiene un nombre significativo, lo derivamos del
                 // primer material que sí trajo subtemas extraídos. "Semana 1" no le dice
@@ -91,7 +97,17 @@ public class SemanaService {
             archivoService.eliminarArchivoMongo(material.getMongoId());
         }
 
+        if (preparacion != null) preparacion.eliminar(materialId);
         materialRepository.delete(material);
+    }
+
+    private void programarHojas(Long materialId) {
+        try {
+            if (preparacion != null) preparacion.programar(materialId);
+        } catch (Exception e) {
+            // Las hojas son un extra: un fallo aquí no puede impedir subir el material.
+            org.slf4j.LoggerFactory.getLogger(SemanaService.class).warn("[HOJAS] No se programaron: {}", e.getMessage());
+        }
     }
 
     public boolean toggleVisibilidadMaterial(Long materialId) {

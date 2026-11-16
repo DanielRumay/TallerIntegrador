@@ -48,11 +48,40 @@ public class MetricasCharlaService {
         salida.put("ventana", Map.of("desde", desde.toString(), "hasta", hasta.toString()));
         salida.putAll(calcular(sesionesVentana, filas));
 
+        Set<Long> ids = new HashSet<>(sesionesVentana.stream().map(SesionCharla::getUsuarioId).toList());
+        filas.forEach(f -> ids.add(f.usuarioId()));
+        Map<Long, com.example.tallerintegrador.entidades.postgres.Usuario> alumnos = usuarios.findAllById(ids).stream()
+                .collect(Collectors.toMap(com.example.tallerintegrador.entidades.postgres.Usuario::getId, u -> u));
+        salida.put("por_grado", agrupar(sesionesVentana, filas, id -> nombreGrado(alumnos.get(id))));
+        salida.put("por_seccion", agrupar(sesionesVentana, filas, id -> {
+            var u = alumnos.get(id);
+            return nombreGrado(u) + (u == null || u.getSeccion() == null ? " sin sección" : " " + u.getSeccion().getNombre());
+        }));
+
         Map<String, Object> consumo = metricasIA.consumoCharla(desde, hasta);
         double costo = ((Number) consumo.get("costo_total_usd")).doubleValue();
         salida.put("consumo_ia", consumo);
         salida.put("costo_por_charla_usd", sesionesVentana.isEmpty() ? null
                 : Math.round(costo / sesionesVentana.size() * 1_000_000d) / 1_000_000d);
+        return salida;
+    }
+
+    private static String nombreGrado(com.example.tallerintegrador.entidades.postgres.Usuario u) {
+        return u == null || u.getGrado() == null ? "Sin grado"
+                : com.example.tallerintegrador.service.academico.CatalogoAcademicoService.etiqueta(u.getGrado().getNombre());
+    }
+
+    /** Los mismos indicadores por grupo. Cada grupo avisa por su cuenta si tiene pocos alumnos. */
+    static Map<String, Object> agrupar(List<SesionCharla> sesiones, List<Fila> filas, java.util.function.Function<Long, String> grupoDe) {
+        Set<String> grupos = new TreeSet<>();
+        sesiones.forEach(s -> grupos.add(grupoDe.apply(s.getUsuarioId())));
+        filas.forEach(f -> grupos.add(grupoDe.apply(f.usuarioId())));
+        Map<String, Object> salida = new LinkedHashMap<>();
+        for (String grupo : grupos) {
+            salida.put(grupo, calcular(
+                    sesiones.stream().filter(s -> grupo.equals(grupoDe.apply(s.getUsuarioId()))).toList(),
+                    filas.stream().filter(f -> grupo.equals(grupoDe.apply(f.usuarioId()))).toList()));
+        }
         return salida;
     }
 

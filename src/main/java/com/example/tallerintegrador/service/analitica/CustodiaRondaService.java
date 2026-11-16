@@ -54,6 +54,7 @@ public class CustodiaRondaService {
     static final int DIAS_RETENCION = 3;
     static final int LARGO_MAXIMO_RESPUESTA = 6000;
     static final int ESCALON_MAXIMO = 3;
+    static final int SEGUNDOS_MAXIMOS_REPREGUNTA = 6;
     /** Turnos de reserva del tutor, por si una pregunta se generó y no llegó al navegador. */
     static final int TURNOS_DE_RESERVA = 2;
 
@@ -353,16 +354,21 @@ public class CustodiaRondaService {
         List<String> opciones = esAbierta(tipo, p) ? List.of() : opcionesDe(tipo, p);
         boolean cerrada = TIPOS_BINARIOS.contains(tipo) && indiceDe(opciones, texto(p.get("respuesta_correcta"))) >= 0;
 
+        int usadas = previo.getRepreguntas();
+        int maximo = maxRepreguntas(Boolean.TRUE.equals(r.getPrimaria()), tipo, opciones.size());
+        var perfil = audiencia.delUsuarioActual();
+        // Una respuesta escrita espera al juez: la repregunta se prepara a la vez, y si acertó se descarta.
+        java.util.concurrent.CompletableFuture<String> adelantada = !cerrada && usadas < maximo
+                ? repreguntaEnParalelo(p, opciones, tipo, enviada, perfil, usadas) : null;
+
         Map<String, Object> juicio = cerrada ? null : calificar(tipo, p, enviada, total);
         if (juicio != null && Boolean.TRUE.equals(juicio.get("fallo"))) return new LinkedHashMap<>(Map.of("evaluacion", juicio));
         boolean acerto = cerrada ? coincide(tipo, p, enviada) : acertoAbierta(juicio);
 
-        int usadas = previo.getRepreguntas();
-        int maximo = maxRepreguntas(Boolean.TRUE.equals(r.getPrimaria()), tipo, opciones.size());
         String id = r.getId();
         if (!acerto && usadas < maximo) {
-            String linea = aria.repreguntar(texto(p.get("enunciado")), opciones, esperada(tipo, p), enviada,
-                    texto(p.get("concepto")), audiencia.delUsuarioActual(), usadas);
+            String linea = esperarRepregunta(adelantada != null ? adelantada
+                    : repreguntaEnParalelo(p, opciones, tipo, enviada, perfil, usadas), perfil, usadas);
             return enTransaccion(() -> {
                 RondaCustodiada b = rondas.bloquear(id).orElseThrow();
                 exigirSinCerrar(b);
@@ -402,6 +408,34 @@ public class CustodiaRondaService {
         });
         if (primeraVez[0]) anotarSesion(() -> sesiones.sumarRespondida(id));
         return resultado;
+    }
+
+    private java.util.concurrent.CompletableFuture<String> repreguntaEnParalelo(Map<String, Object> p, List<String> opciones, String tipo,
+                                                                                String enviada, com.example.tallerintegrador.service.ia.PerfilAudiencia perfil, int usadas) {
+        var futuro = new java.util.concurrent.CompletableFuture<String>();
+        com.example.tallerintegrador.seguridad.ContextoAsincrono.runAsync(() -> {
+            try {
+                futuro.complete(aria.repreguntar(texto(p.get("enunciado")), opciones, esperada(tipo, p), enviada,
+                        texto(p.get("concepto")), perfil, usadas));
+            } catch (RuntimeException e) {
+                futuro.completeExceptionally(e);
+            }
+        });
+        return futuro;
+    }
+
+    /** Si la IA se demora, Aria usa una frase preparada: la conversación no se queda colgada. */
+    private String esperarRepregunta(java.util.concurrent.CompletableFuture<String> futuro,
+                                     com.example.tallerintegrador.service.ia.PerfilAudiencia perfil, int usadas) {
+        try {
+            return futuro.get(SEGUNDOS_MAXIMOS_REPREGUNTA, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return AriaCharlaService.repreguntaGenerica(perfil, usadas);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            log.warn("[ARIA] Repregunta demorada o fallida; se usa una frase preparada.");
+            return AriaCharlaService.repreguntaGenerica(perfil, usadas);
+        }
     }
 
     /** Estas anotaciones alimentan indicadores: si fallan, la charla del alumno sigue. */
@@ -536,7 +570,7 @@ public class CustodiaRondaService {
         try {
             salida = new LinkedHashMap<>(poderes.usar(usuarioId, rondaId, poder, new PoderesService.Pregunta(
                     texto(p.get("enunciado")), sinAlternativas ? null : opcionesDe(tipo, p), esperada(tipo, p),
-                    texto(p.get("concepto")))));
+                    texto(p.get("concepto")), publico(r, poder))));
         } catch (RuntimeException ex) {
             if (poder == PoderesService.Poder.MITAD) liberarMitad(rondaId, indice);
             throw ex;
@@ -562,6 +596,12 @@ public class CustodiaRondaService {
         if (poder == PoderesService.Poder.MITAD) salida.put("ocultas", ocultas);
         if (reformulacion != null) salida.put("reformulacion", reformulacion);
         return salida;
+    }
+
+    private String publico(RondaCustodiada r, PoderesService.Poder poder) {
+        if (poder != PoderesService.Poder.PISTA || !esCharla(r)) return null;
+        var perfil = audiencia.delUsuarioActual();
+        return perfil == null ? null : perfil.descripcion();
     }
 
     /** Se marca antes de cobrar: dos 50/50 simultáneos sobre la misma pregunta dejarían solo la correcta. */

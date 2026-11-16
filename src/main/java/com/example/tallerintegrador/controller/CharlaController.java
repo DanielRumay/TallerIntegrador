@@ -29,6 +29,15 @@ public class CharlaController {
                 Boolean.TRUE.equals(body.desafio())));
     }
 
+    /** El alumno entró a la semana: Aria prepara la charla para que no tenga que esperarla. */
+    @PostMapping("/preparar")
+    public ResponseEntity<?> preparar(@RequestBody Inicio body) {
+        return atender(() -> {
+            charlas.anticipar(ContextoUsuario.actual().correo(), body.mongoId());
+            return Map.of("preparando", true);
+        });
+    }
+
     @GetMapping("/estado")
     public ResponseEntity<?> estado(@RequestParam String mongoId) {
         return atender(() -> charlas.estado(ContextoUsuario.actual().correo(), mongoId));
