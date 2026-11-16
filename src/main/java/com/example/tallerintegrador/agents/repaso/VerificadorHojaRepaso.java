@@ -28,7 +28,13 @@ public interface VerificadorHojaRepaso {
         @JsonProperty(required = true) boolean analogiaCorrecta,
         @JsonProperty(required = true) boolean adecuadaAlGrado,
         @JsonProperty(required = true) boolean respuestasCorrectas,
-        @JsonProperty(required = true) List<String> problemas) {
+        @JsonProperty(required = true) List<String> problemas,
+        /** Distractores creíbles y bien escritos, y un enunciado que no regala la respuesta. No impide publicar. */
+        @JsonProperty(required = true) Boolean alternativasCreibles) {
+
+        public Revision(boolean fielAlMaterial, boolean analogiaCorrecta, boolean adecuadaAlGrado, boolean respuestasCorrectas, List<String> problemas) {
+            this(fielAlMaterial, analogiaCorrecta, adecuadaAlGrado, respuestasCorrectas, problemas, true);
+        }
 
         public boolean aprobada() {
             return fielAlMaterial && analogiaCorrecta && adecuadaAlGrado && respuestasCorrectas;

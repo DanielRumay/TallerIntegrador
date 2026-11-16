@@ -190,6 +190,20 @@ public class LibroService {
             }
         }
         String metodo = "marcadores del PDF";
+        // 1b) El índice impreso del libro: los cuadernos del Minedu no traen marcadores y dibujan el
+        // título de cada unidad como imagen, pero su índice dice en qué página empieza cada una.
+        if (inicios.size() < 2) {
+            List<Entrada> indice2 = indiceDelLibro(textoDePagina);
+            if (indice2.size() >= 2) {
+                inicios.clear();
+                titulos.clear();
+                metodo = "índice del libro";
+                for (Entrada e : indice2) {
+                    inicios.add(new int[]{e.pagina()});
+                    titulos.add(e.titulo());
+                }
+            }
+        }
         // 2) Los títulos que abren cada página ("Unidad 2", "Ficha 5", "Sesión 3").
         if (inicios.size() < 2) {
             inicios.clear();
@@ -244,6 +258,129 @@ public class LibroService {
                     muestra(String.join(" ", textoDePagina.subList(desde - 1, hasta)))));
         }
         return new Analisis(id, nombre, true, paginas, metodo, caps);
+    }
+
+    // ── Índice impreso ──────────────────────────────────────────────────────────────
+
+    record Entrada(String titulo, int pagina) {}
+
+    /** "Compartimos juegos divertidos ........ 6" */
+    private static final Pattern CON_PUNTOS = Pattern.compile("^(.{3,100}?)\\s*(?:\\.\\s*){4,}\\s*(\\d{1,3})\\s*$");
+    private static final Pattern TITULO_DE_INDICE = Pattern.compile("(?iu)^\\s*(índice|indice|contenido|contenidos|¿qué contiene.*|sumario)\\s*$");
+    private static final Pattern NUMERO = Pattern.compile("^\\d{1,3}$");
+    private static final Pattern RELLENO = Pattern.compile("(?iu)^(unidad|\\.indd|.*\\.indd.*)$");
+    static final int PAGINAS_DONDE_BUSCAR_INDICE = 15;
+
+    /**
+     * Unidades según el índice impreso, con la página del PDF donde empieza cada una. Entiende los
+     * dos formatos de los cuadernos del Minedu: líneas con puntos ("Título .... 26") y la lista de
+     * títulos seguida de la lista de números. Las secciones que se repiten en cada unidad ("Leemos",
+     * "Escribimos") se descartan: quedan las unidades. Lista vacía si no hay un índice claro.
+     */
+    static List<Entrada> indiceDelLibro(List<String> textoDePagina) {
+        List<String[]> crudas = new ArrayList<>(); // {titulo, numeroImpreso}
+        int paginaIndice = -1;
+        for (int p = 0; p < Math.min(PAGINAS_DONDE_BUSCAR_INDICE, textoDePagina.size()); p++) {
+            List<String> lineas = Arrays.stream(textoDePagina.get(p).split("\\R")).map(String::strip).filter(l -> !l.isEmpty()).toList();
+            List<String[]> deEstaPagina = new ArrayList<>();
+            // Formato 1: con puntos.
+            for (String l : lineas) {
+                Matcher m = CON_PUNTOS.matcher(l);
+                if (m.matches()) deEstaPagina.add(new String[]{m.group(1).strip(), m.group(2)});
+            }
+            if (deEstaPagina.size() < 3) {
+                // Formato 2: títulos y números por separado, en una página que dice "Índice" o que
+                // sigue a una que lo decía.
+                boolean esIndice = lineas.stream().anyMatch(l -> TITULO_DE_INDICE.matcher(l).matches()) || (paginaIndice >= 0 && p == paginaIndice + 1);
+                deEstaPagina = esIndice ? listasSeparadas(lineas) : List.of();
+            }
+            if (deEstaPagina.size() >= 2 || (paginaIndice >= 0 && p == paginaIndice + 1 && !deEstaPagina.isEmpty())) {
+                crudas.addAll(deEstaPagina);
+                paginaIndice = p;
+            } else if (paginaIndice >= 0) {
+                break;
+            }
+        }
+        if (crudas.size() < 2) return List.of();
+        // Las secciones que se repiten en cada unidad no son unidades.
+        Map<String, Long> veces = new HashMap<>();
+        crudas.forEach(c -> veces.merge(clave(c[0]), 1L, Long::sum));
+        List<String[]> unidades = crudas.stream().filter(c -> veces.get(clave(c[0])) == 1).toList();
+        if (unidades.size() < 2) unidades = crudas;
+        int desfase = desfase(textoDePagina, unidades, paginaIndice);
+        List<Entrada> salida = new ArrayList<>();
+        int anterior = 0;
+        for (String[] u : unidades) {
+            int pagina = Integer.parseInt(u[1]) + desfase;
+            if (pagina <= anterior || pagina > textoDePagina.size() || pagina <= paginaIndice + 1) continue;
+            salida.add(new Entrada(u[0], pagina));
+            anterior = pagina;
+        }
+        return salida;
+    }
+
+    /** Formato 2: se juntan los títulos partidos en varias líneas y se emparejan con los números. */
+    private static List<String[]> listasSeparadas(List<String> lineas) {
+        List<String> titulos = new ArrayList<>();
+        List<Integer> numeros = new ArrayList<>();
+        StringBuilder actual = new StringBuilder();
+        for (int i = 0; i < lineas.size(); i++) {
+            String l = lineas.get(i);
+            boolean trasUnidad = i > 0 && lineas.get(i - 1).equalsIgnoreCase("unidad");
+            if (NUMERO.matcher(l).matches()) {
+                // El primer número es el de la página; el que sigue a "UNIDAD" es el de la unidad.
+                if (i > 0 && !trasUnidad) numeros.add(Integer.parseInt(l));
+                if (actual.length() > 0) { titulos.add(actual.toString().strip()); actual.setLength(0); }
+                continue;
+            }
+            if (TITULO_DE_INDICE.matcher(l).matches() || RELLENO.matcher(l).matches() || l.matches("(?iu)unidad\\s*\\d*")) {
+                if (actual.length() > 0) { titulos.add(actual.toString().strip()); actual.setLength(0); }
+                continue;
+            }
+            // Una línea que empieza en minúscula continúa la entrada anterior ("Leemos y escribimos" /
+            // "nuestra ficha personal"); una que empieza en mayúscula o con signo es otra.
+            boolean sigue = actual.length() > 0 && Character.isLowerCase(l.charAt(0));
+            if (actual.length() > 0 && !sigue) { titulos.add(actual.toString().strip()); actual.setLength(0); }
+            actual.append(actual.length() > 0 ? " " : "").append(l);
+        }
+        if (actual.length() > 0) titulos.add(actual.toString().strip());
+        List<String[]> salida = new ArrayList<>();
+        if (titulos.size() != numeros.size()) return salida;
+        for (int i = 0; i < titulos.size(); i++) {
+            if (i > 0 && numeros.get(i) <= numeros.get(i - 1)) return List.of();
+            salida.add(new String[]{titulos.get(i), String.valueOf(numeros.get(i))});
+        }
+        return salida;
+    }
+
+    /**
+     * Diferencia entre el número impreso y la página del PDF (la carátula y las primeras páginas no
+     * se numeran). Primero, por el número que muchas páginas traen en su primera línea; si no, por
+     * la página donde aparece el título de cada unidad.
+     */
+    private static int desfase(List<String> textoDePagina, List<String[]> unidades, int paginaIndice) {
+        Map<Integer, Integer> votos = new HashMap<>();
+        for (int p = paginaIndice + 1; p < textoDePagina.size(); p++) {
+            String primera = Arrays.stream(textoDePagina.get(p).split("\\R")).map(String::strip).filter(l -> !l.isEmpty()).findFirst().orElse("");
+            if (NUMERO.matcher(primera).matches()) votos.merge(p + 1 - Integer.parseInt(primera), 1, Integer::sum);
+        }
+        var porNumero = votos.entrySet().stream().max(Map.Entry.comparingByValue());
+        if (porNumero.isPresent() && porNumero.get().getValue() >= 3) return porNumero.get().getKey();
+        votos.clear();
+        for (String[] u : unidades) {
+            String buscado = clave(u[0]);
+            if (buscado.length() < 8) continue;
+            String corto = buscado.substring(0, Math.min(28, buscado.length()));
+            for (int p = paginaIndice + 1; p < textoDePagina.size(); p++) {
+                if (clave(textoDePagina.get(p)).contains(corto)) { votos.merge(p + 1 - Integer.parseInt(u[1]), 1, Integer::sum); break; }
+            }
+        }
+        return votos.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(0);
+    }
+
+    private static String clave(String s) {
+        return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[^a-z0-9]+", " ").strip();
     }
 
     /** El título de la página si una de sus primeras líneas abre un capítulo de ese nivel. */

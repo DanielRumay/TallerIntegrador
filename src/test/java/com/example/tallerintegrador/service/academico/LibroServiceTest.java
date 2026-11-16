@@ -102,6 +102,40 @@ class LibroServiceTest {
     }
 
     @Test
+    @DisplayName("Lee el índice con títulos y números separados, en dos páginas (Cuadernillo de Comunicación 2, 2025)")
+    void indiceSeparado() {
+        // Así entrega PDFBox las páginas 6 y 7 del cuadernillo; la carátula y las primeras páginas
+        // no se numeran: la página impresa 7 es la 9 del PDF.
+        List<String> paginas = new java.util.ArrayList<>(java.util.Collections.nCopies(40, "texto"));
+        paginas.set(5, "4\nÍndice\nLeemos y escribimos \nnuestra ficha personal\nElaboramos el cartel de \nresponsabilidades \n7\n17\nUNIDAD\n1\nUNIDAD\n2\nindice OK.indd   4 5/24/25   8:57 AM");
+        paginas.set(6, "5\nLeemos y escribimos \ncanciones\n¿Cómo soy?\n27\n29\nUNIDAD\n3\nUNIDAD\n4\nindice OK.indd   5 5/24/25");
+        for (int p = 8; p < 40; p++) paginas.set(p, (p - 1) + "\nEn esta unidad, aprenderás algo.");
+        var e = LibroService.indiceDelLibro(paginas);
+        assertThat(e).extracting(LibroService.Entrada::titulo)
+                .containsExactly("Leemos y escribimos nuestra ficha personal", "Elaboramos el cartel de responsabilidades", "Leemos y escribimos canciones", "¿Cómo soy?");
+        assertThat(e).extracting(LibroService.Entrada::pagina).containsExactly(9, 19, 29, 31);
+    }
+
+    @Test
+    @DisplayName("Lee el índice con puntos y deja fuera las secciones que se repiten en cada unidad (Texto de Comunicación 4, 2025)")
+    void indiceConPuntos() {
+        List<String> paginas = new java.util.ArrayList<>(java.util.Collections.nCopies(40, "texto corrido"));
+        paginas.set(5, String.join("\n",
+                "¿Qué contiene tu Texto de Comunicación 4?",
+                "Compartimos juegos divertidos ..................  6",
+                "Leemos ..................................  8",
+                "Escribimos ..............................  16",
+                "Difundimos el cuidado de la salud visual ......  26",
+                "Leemos ..................................  30",
+                "Escribimos ..............................  33 "));
+        paginas.set(7, "Compartimos juegos divertidos\nChicos, ¿qué jugaremos hoy?");
+        paginas.set(27, "Difundimos el cuidado de la salud visual\nTexto");
+        var e = LibroService.indiceDelLibro(paginas);
+        assertThat(e).extracting(LibroService.Entrada::titulo).containsExactly("Compartimos juegos divertidos", "Difundimos el cuidado de la salud visual");
+        assertThat(e).extracting(LibroService.Entrada::pagina).containsExactly(8, 28);
+    }
+
+    @Test
     @DisplayName("Un marcador con nombre de archivo se reemplaza por el título de la página, aunque venga letra por letra")
     void marcadorConNombreDeArchivo() {
         assertThat(LibroService.esNombreDeArchivo("Pag 5-24 comunicacion 6to OK_WEB")).isTrue();

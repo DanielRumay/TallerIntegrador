@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Base64;
+import java.util.List;
 
 /**
  * ImagenValidadorAgent — patrón generador-crítico (generate-then-verify) para las imágenes
@@ -144,6 +145,48 @@ public class ImagenValidadorAgent {
             // A diferencia de las preguntas, aquí se falla cerrado: igual la revisará el docente.
             registrar(null, "ERROR_VALIDACION");
             return Veredicto.invalida("No se pudo validar automáticamente: " + e.getMessage());
+        }
+    }
+
+    public record Eleccion(int elegida, String motivo) {}
+
+    /**
+     * Entre varias imágenes del propio material, cuál ilustra mejor un paso de la clase. A diferencia
+     * de las generadas, estas pueden traer texto (rótulos del libro), pero no deben dejar ver la
+     * respuesta de la pregunta del paso. Devuelve 0 si ninguna sirve.
+     */
+    public Eleccion elegirDelMaterial(String descripcion, String idea, String pregunta, List<byte[]> candidatas) {
+        if (candidatas == null || candidatas.isEmpty()) return new Eleccion(0, "No hay imágenes en esas páginas.");
+        String prompt = """
+                Actúa como revisor de material educativo. Arriba hay %d imágenes tomadas del material
+                del docente. Elige la que mejor ilustra este paso de una clase, o ninguna.
+
+                TEMA DEL PASO (una idea de dibujo, no un requisito): "%s"
+                IDEA QUE EL ESTUDIANTE DEBE ENTENDER: "%s"
+                PREGUNTA QUE EL ESTUDIANTE RESPONDERÁ DESPUÉS DE VERLA: "%s"
+
+                Estas imágenes no se dibujaron para este paso: son las del libro. Por eso no tienen que
+                coincidir con cada detalle del tema; basta con que se reconozca en ellas lo que el
+                paso explica y que ayuden a entenderlo (por ejemplo, el animal del que se habla, el
+                experimento que se describe). No sirve si:
+                - no tiene relación con el paso, o es decoración (logos, bordes, fondos, íconos);
+                - es casi solo texto, o un ejercicio para completar;
+                - deja ver la respuesta de la pregunta (por ejemplo, un rótulo con la respuesta).
+                Los rótulos del libro están permitidos si no dan la respuesta.
+
+                Responde ÚNICAMENTE con JSON, sin markdown:
+                {"elegida": número de la imagen (1 a %d) o 0 si ninguna sirve, "motivo": "una oración"}
+                """.formatted(candidatas.size(), descripcion, idea, pregunta, candidatas.size());
+        try {
+            var respuesta = geminiService.askGeminiConImagenes(prompt, candidatas, "image/jpeg");
+            JsonNode root = mapper.readTree(JsonParsingUtils.cleanJsonString(respuesta.text()));
+            int elegida = root.path("elegida").asInt(0);
+            if (elegida < 0 || elegida > candidatas.size()) elegida = 0;
+            registrar(null, elegida > 0 ? "IMAGEN_MATERIAL_ELEGIDA" : "IMAGEN_MATERIAL_NINGUNA");
+            return new Eleccion(elegida, root.path("motivo").asText(""));
+        } catch (Exception e) {
+            registrar(null, "ERROR_VALIDACION");
+            return new Eleccion(0, "No se pudo revisar: " + e.getMessage());
         }
     }
 

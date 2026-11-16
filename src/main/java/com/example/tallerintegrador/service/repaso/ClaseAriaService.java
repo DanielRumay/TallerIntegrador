@@ -59,6 +59,23 @@ public class ClaseAriaService {
 
     static final int MAX_PASOS = 8;
     static final int MAX_IMAGENES = 3;
+
+    /**
+     * Primero se buscan las ilustraciones del propio material (ver ImagenesDelMaterial): elegir una
+     * cuesta mucho menos que dibujarla y es el mismo dibujo del cuaderno del alumno. Solo si ninguna
+     * sirve, y si la generación está encendida, se dibuja una.
+     */
+    @Value("${app.clase.imagenes-del-material:true}")
+    private boolean delMaterial;
+
+    /** Ilustraciones del material que se le muestran al validador de una vez, como mucho. */
+    static final int CANDIDATAS_POR_PASO = 4;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ImagenesDelMaterial extractor;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.tallerintegrador.service.academico.ArchivoService archivos;
     static final int INTENTOS_IMAGEN = 2;
     static final int MAX_MATERIAL = 12_000;
 
@@ -119,7 +136,7 @@ public class ClaseAriaService {
         c.setGeneradaEn(LocalDateTime.now());
         c = clases.save(c);
         log.info("[CLASE] Semana {} · grado {} · {} pasos · {} · {} intento(s)", o.semanaId(), gradoId, clase.pasos().size(), c.getEstado(), intentos);
-        if (conImagenes) ilustrar(c, clase, audiencia);
+        if (conImagenes || delMaterial) ilustrar(c, clase, audiencia, o.mongoId(), nodos);
     }
 
     /** Los esenciales en el orden del material; si son pocos, se completa con los de apoyo. */
@@ -145,7 +162,16 @@ public class ClaseAriaService {
         try {
             VerificadorHojaRepaso.Revision r = verificador.revisar("ESTUDIANTE:\n" + audiencia.descripcion() + "\n\nMATERIAL:\n" + material
                     + "\n\nHOJA (es el guion de una clase):\n" + json(clase)).content();
-            if (!r.aprobada()) problemas.addAll(r.problemas() == null || r.problemas().isEmpty() ? List.of("El verificador no aprobó el guion.") : r.problemas());
+            List<String> notas = r.problemas() == null ? List.of() : r.problemas();
+            if (!r.aprobada()) {
+                problemas.addAll(notas.isEmpty() ? List.of("El verificador no aprobó el guion.") : notas);
+            } else if (Boolean.FALSE.equals(r.alternativasCreibles())) {
+                // Distractores absurdos o mal escritos: se pide corregirlos, pero no dejan a los
+                // alumnos sin clase (son problema de forma, no de verdad).
+                List<String> deAlternativas = notas.stream().filter(x -> x.startsWith("Alternativas")).toList();
+                (deAlternativas.isEmpty() ? List.of("Alternativas: hay distractores poco creíbles o mal escritos.") : deAlternativas)
+                        .forEach(x -> problemas.add(DE_FORMA + x));
+            }
         } catch (Exception e) {
             problemas.add("No se pudo verificar automáticamente; revísala antes de publicarla.");
         }
@@ -225,16 +251,81 @@ public class ClaseAriaService {
                 + " Sin texto, sin letras y sin números dentro de la imagen.";
     }
 
-    private void ilustrar(ClaseAria c, GuionClase.Clase clase, PerfilAudiencia audiencia) {
+    private void ilustrar(ClaseAria c, GuionClase.Clase clase, PerfilAudiencia audiencia, String mongoId, List<Map<String, Object>> nodos) {
         String estilo = estiloPara(audiencia);
+        // Las ilustraciones del material y el texto de cada página, una sola vez por clase.
+        List<ImagenesDelMaterial.Candidata> candidatas = List.of();
+        List<String> textos = List.of();
+        if (delMaterial && extractor != null && archivos != null) {
+            var archivo = archivos.buscar(mongoId).orElse(null);
+            boolean esPdf = archivo != null && archivo.getArchivoFisico() != null
+                    && ((archivo.getTipo() != null && archivo.getTipo().contains("pdf"))
+                        || (archivo.getNombre() != null && archivo.getNombre().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")));
+            if (esPdf) {
+                candidatas = extractor.extraer(archivo.getArchivoFisico());
+                if (!candidatas.isEmpty()) textos = extractor.textoDePaginas(archivo.getArchivoFisico());
+            }
+        }
+        Map<String, String> evidencia = new java.util.HashMap<>();
+        for (var n : nodos) evidencia.put(String.valueOf(n.get("nombre")), String.valueOf(n.getOrDefault("evidencia", "")));
+        java.util.Set<ImagenesDelMaterial.Candidata> usadas = new java.util.HashSet<>();
         int hechas = 0;
         for (int i = 0; i < clase.pasos().size() && hechas < MAX_IMAGENES; i++) {
             GuionClase.Paso paso = clase.pasos().get(i);
             if (paso.ilustracion() == null || paso.ilustracion().isBlank()) continue;
+            ImagenClase img = candidatas.isEmpty() ? null
+                    : delMaterial(c.getId(), i, paso, candidatas, textos, evidencia.get(paso.nodo()), usadas);
+            if (img == null && conImagenes) img = dibujar(c.getId(), i, estilo, paso);
+            if (img == null) continue;
             hechas++;
-            imagenes.save(dibujar(c.getId(), i, estilo, paso));
+            imagenes.save(img);
         }
     }
+
+    /**
+     * La ilustración del material que mejor sirve para el paso: se buscan en la página donde está
+     * la cita de su concepto (o en las vecinas) y el validador elige entre ellas en una sola llamada.
+     * Null si ninguna sirve.
+     */
+    private ImagenClase delMaterial(Long claseId, int i, GuionClase.Paso paso, List<ImagenesDelMaterial.Candidata> candidatas,
+                                   List<String> textos, String cita, java.util.Set<ImagenesDelMaterial.Candidata> usadas) {
+        List<Integer> paginas = ImagenesDelMaterial.paginasDe(cita, textos);
+        List<ImagenesDelMaterial.Candidata> opciones = candidatas.stream()
+                .filter(x -> !usadas.contains(x) && paginas.contains(x.pagina())).toList();
+        if (opciones.isEmpty()) {
+            opciones = candidatas.stream().filter(x -> !usadas.contains(x)
+                    && paginas.stream().anyMatch(p -> Math.abs(p - x.pagina()) == 1)).toList();
+        }
+        // Un material corto: se pueden mirar todas.
+        if (opciones.isEmpty() && candidatas.size() <= CANDIDATAS_POR_PASO) {
+            opciones = candidatas.stream().filter(x -> !usadas.contains(x)).toList();
+        }
+        if (opciones.isEmpty()) return null;
+        opciones = opciones.subList(0, Math.min(CANDIDATAS_POR_PASO, opciones.size()));
+        String pregunta = paso.pregunta() == null ? "" : paso.pregunta().enunciado();
+        ImagenValidadorAgent.Eleccion e = validadorImagen.elegirDelMaterial(paso.ilustracion(), paso.explicacion(), pregunta,
+                opciones.stream().map(ImagenesDelMaterial.Candidata::jpeg).toList());
+        if (e.elegida() <= 0) {
+            log.info("[CLASE] Paso {} de la clase {}: ninguna ilustración del material sirve ({})", i + 1, claseId, e.motivo());
+            return null;
+        }
+        ImagenesDelMaterial.Candidata elegida = opciones.get(e.elegida() - 1);
+        usadas.add(elegida);
+        ImagenClase img = new ImagenClase();
+        img.setClaseId(claseId);
+        img.setPaso(i);
+        img.setEstilo(ESTILO_MATERIAL);
+        img.setPrompt("Ilustración del material, página " + elegida.pagina() + (elegida.vectorial() ? " (recorte del dibujo)" : ""));
+        img.setCreadaEn(LocalDateTime.now());
+        img.setDatos(elegida.jpeg());
+        img.setValidacion(e.motivo());
+        // Como las generadas, espera a que el docente la apruebe.
+        img.setEstado(ImagenClase.PENDIENTE);
+        log.info("[CLASE] Imagen del paso {} de la clase {} · del material, página {}", i + 1, claseId, elegida.pagina());
+        return img;
+    }
+
+    static final String ESTILO_MATERIAL = "MATERIAL";
 
     private ImagenClase dibujar(Long claseId, int i, String estilo, GuionClase.Paso paso) {
         ImagenClase img = new ImagenClase();

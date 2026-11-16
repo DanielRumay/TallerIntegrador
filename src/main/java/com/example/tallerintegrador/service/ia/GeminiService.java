@@ -323,6 +323,23 @@ public class GeminiService {
         return generateWithRetryAndFallback(primaryModel, content);
     }
 
+    /** Varias imágenes en una sola llamada: para elegir entre candidatas sin pagar una llamada por cada una. */
+    public GenerateContentResponse askGeminiConImagenes(String promptTexto, List<byte[]> imagenes, String mimeType) {
+        if (geminiSimulado) {
+            String responseJson = "{\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"" +
+                    "{\\\"elegida\\\": 1, \\\"motivo\\\": \\\"Simulado\\\"}\"}]}}]}";
+            return GenerateContentResponse.fromJson(responseJson);
+        }
+        List<Part> parts = new ArrayList<>();
+        for (int i = 0; i < imagenes.size(); i++) {
+            parts.add(Part.fromText("IMAGEN " + (i + 1) + ":"));
+            parts.add(Part.fromBytes(imagenes.get(i), mimeType != null ? mimeType : "image/jpeg"));
+        }
+        parts.add(Part.fromText(promptTexto));
+        Content content = Content.fromParts(parts.toArray(new Part[0]));
+        return generateWithRetryAndFallback(primaryModel, content);
+    }
+
     public String generarImagenConImagen3(String promptText) {
         abortarSiCaidaSimulada();
         int maxAttempts = 3;

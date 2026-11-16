@@ -18,8 +18,9 @@ public class PromptTemplateService {
 
     private static final String SYSTEM_PROMPT = """
         Actúa como un Sistema Inteligente de Evaluación Educativa. Tu objetivo es generar reactivos (preguntas) a partir
-        del material de estudio entregado, sea cual sea el área curricular, basándote estrictamente en la Dimensión del
-        Proceso Cognitivo de la Taxonomía Revisada de Bloom (Anderson y Krathwohl, 2001).
+        del material de estudio entregado, sea cual sea el área curricular. El nivel que se te pide sigue la Dimensión del
+        Proceso Cognitivo de la Taxonomía Revisada de Bloom (Anderson y Krathwohl, 2001); al final se indica además el
+        dominio cognitivo de TIMSS con que se clasificará el reactivo, que es la medida que usa el sistema.
 
         Todos los reactivos de esta tanda deben corresponder al nivel cognitivo objetivo que se indica más abajo; no
         mezcles niveles. El nivel lo determina el proceso mental que exige resolver la tarea, no el verbo del enunciado:
@@ -35,13 +36,19 @@ public class PromptTemplateService {
            Aspectos distintos son, por ejemplo: qué ES algo · POR QUÉ ocurre · DÓNDE o CUÁNDO sucede · CÓMO funciona el proceso · QUÉ PASARÍA SI cambiara una condición · en QUÉ SE DIFERENCIA de otra cosa · qué CONSECUENCIAS tiene.
            EJEMPLO DE LO QUE NO DEBES HACER: "¿Por qué las plantas necesitan luz solar?" junto a "¿Qué función cumple la luz solar en las plantas?". Son la misma pregunta escrita de dos maneras y el alumno daría la misma respuesta a ambas.
            EJEMPLO CORRECTO: "¿Por qué las plantas necesitan luz solar?" junto a "¿Qué le ocurriría a una planta encerrada en un sótano sin ventanas?". Comparten tema pero exigen razonamientos diferentes.
-        4. HOMOGENEIDAD DE EXTENSIÓN Y DISTRACTORES PLAUSIBLES (ANTI-SESGO DE LONGITUD - DIRECTRICES HALADYNA 2002):
-           En todas las preguntas de alternativas (OPCION_MULTIPLE, VISUAL_QUIZ, VIDEO_EXPLICATIVO):
-           - Queda TERMINANTEMENTE PROHIBIDO que la opción correcta sea la más larga, más desarrollada o más detallada del lote. Los estudiantes jamás deben poder adivinar la respuesta correcta por heurística de longitud.
-           - HOMOGENEIDAD ESTRICTA: Las 4 alternativas (la clave correcta y los 3 distractores) DEBEN tener una longitud (conteo de palabras y caracteres) y grado de elaboración casi idénticos (margen máximo de variación ±15%).
-           - DISTRACTORES PLAUSIBLES: Los 3 distractores deben ser respuestas erróneas verosímiles, sin trucos de redacción, no frases cortas, simplistas ni absurdas. Deben construirse a partir de errores conceptuales comunes, datos reales del texto pero aplicados fuera de contexto, o deducciones que parezcan lógicas pero contengan un fallo sutil.
-           - Para romper cualquier patrón predecible, al menos uno de los distractores debe ser igual o ligeramente MÁS LARGO y elaborado que la propia opción correcta.
-           - SIMETRÍA GRAMATICAL: Todas las opciones deben compartir la misma estructura sintáctica (por ejemplo, todas frases nominales, o todas oraciones que inicien con verbo en infinitivo o conectores causales).
+        4. LAS ALTERNATIVAS (Haladyna, Downing y Rodríguez, 2002). Valen para OPCION_MULTIPLE, VISUAL_QUIZ y
+           VIDEO_EXPLICATIVO. Una pregunta de alternativas mide algo solo si quien no sabe el tema no puede descartar
+           las incorrectas por su forma. Por eso, en este orden:
+           - Cada distractor es un error que un estudiante de esa edad cometería de verdad: una confusión típica, un
+             dato del material usado fuera de lugar o un razonamiento que parece lógico pero falla. Nada absurdo ni
+             gracioso: un niño descarta "comer sopa" sin pensar y la pregunta deja de medir.
+           - Las alternativas tienen un largo y un nivel de detalle parecidos, no idénticos. Si la correcta necesita
+             precisión, da esa misma precisión a las demás; no la escribas con más cuidado que ellas.
+           - Nunca agregues palabras solo para igualar el largo ("gran", "rica", "consecutivas sucesivas"): el relleno
+             vuelve absurda la alternativa y la delata.
+           - Todas comparten la misma forma gramatical y concuerdan con el enunciado.
+           - El enunciado no regala la respuesta: no uses en él una palabra que ya la contiene (preguntar qué come un
+             animal omnívoro, por ejemplo).
         """;
 
     // EL ESQUEMA UNIVERSAL (Para ahorrar peticiones)
@@ -79,7 +86,7 @@ public class PromptTemplateService {
     """;
 
     public static final String PROMPT_LLM_JUEZ = """
-        Actúa como un profesor de secundaria que es justo, equilibrado y con buen criterio pedagógico. 
+        Actúa como un profesor justo, equilibrado y con buen criterio pedagógico, del nivel de los alumnos que respondieron. 
         Tu tarea es calificar las respuestas de VARIOS alumnos basándote en la rúbrica proporcionada.
         
         DIRECTRICES DE EVALUACIÓN:
@@ -156,7 +163,7 @@ public class PromptTemplateService {
 
         String difLinea = dificultad != null ? "Nivel de dificultad objetivo: " + dificultad : "Nivel de dificultad objetivo: INTERMEDIO";
 
-        String ejemplos = obtenerEjemplosPorTipo(tipo);
+        String ejemplos = obtenerEjemplosPorTipo(tipo, audiencia);
 
         String exclusionRegla = "";
         if (preguntasEvitar != null && !preguntasEvitar.isEmpty()) {
@@ -207,7 +214,7 @@ public class PromptTemplateService {
             Antes de generar el JSON final, razona en voz alta siguiendo estos pasos:
             PASO 1 — IDENTIFICAR CONCEPTOS CLAVE: Lista los 3 a 5 conceptos más importantes del texto.
             PASO 2 — SELECCIÓN COGNITIVA: Usa el nivel de Bloom objetivo indicado; solo si no se indicó ninguno, prioriza el orden superior.
-            PASO 3 — DISEÑO: Formula la pregunta considerando la dificultad requerida. Diseña 3 distractores plausibles y asegúrate de que todas las 4 alternativas tengan longitud, complejidad y nivel de detalle homogéneos, sin que la respuesta correcta sea la más larga.
+            PASO 3 — DISEÑO: Formula la pregunta considerando la dificultad requerida y escribe las alternativas siguiendo la regla 4.
             PASO 4 — AUTOCRÍTICA: Revisa si es ambigua o evalúa realmente el nivel elegido.
             
             PASO 5 — PRESENTACIÓN FINAL: Debes obligatoriamente encerrar el resultado final en un bloque de 
@@ -233,7 +240,7 @@ public class PromptTemplateService {
                              String.join("\n", preguntasEvitar.stream().map(p -> "- " + p).toList()) + "\n";
         }
 
-        String ejemplos = obtenerEjemplosPorTipo(tipo);
+        String ejemplos = obtenerEjemplosPorTipo(tipo, audiencia);
 
         return """
         %s
@@ -254,11 +261,6 @@ public class PromptTemplateService {
         - ABIERTA → ["Rubrica: criterio1. criterio2. criterio3."]
         - DETECCION_ERRORES → ["palabra_incorrecta1", "palabra_incorrecta2", "palabra_incorrecta3"] (lista de palabras con errores del enunciado)
         - VISUAL_QUIZ → ["A) opcion1", "B) opcion2", "C) opcion3", "D) opcion4"]
-        LONGITUD EQUILIBRADA, OBLIGATORIO: las cuatro alternativas deben tener una extension
-        parecida. PROHIBIDO que la correcta sea notoriamente mas larga o mas detallada que los
-        distractores: el alumno la elige por su tamano sin conocer el tema y la pregunta deja
-        de medir nada. Si la correcta necesita precision, da esa misma precision a los
-        distractores.
         - VIDEO_EXPLICATIVO → ["A) opcion1", "B) opcion2", "C) opcion3", "D) opcion4"]
         3. COBERTURA OBLIGATORIA DEL MATERIAL: cada reactivo del lote debe evaluar un
         'concepto' DISTINTO. Esta PROHIBIDO que dos reactivos compartan el mismo valor de
@@ -271,9 +273,8 @@ public class PromptTemplateService {
         5. PROHIBIDO saltos de línea dentro de los valores de los campos.
         6. El JSON debe ser parseable por Jackson ObjectMapper sin ningún procesamiento adicional.
         7. Si el tipo es VISUAL_QUIZ, es OBLIGATORIO que el campo 'prompt_imagen' contenga una descripcion en ingles muy detallada, artistica, tipo diagrama escolar o ilustracion educativa en 2D, para generar la imagen con una IA. CRÍTICO DE IDIOMA Y TEXTO: Para evitar que aparezcan palabras en inglés en las ilustraciones, el prompt_imagen generado debe indicar expresamente evitar textos en inglés usando frases como 'without any English text', 'completely textless', o 'any written text/labels must be in Spanish'. Si es estrictamente necesario incluir texto explicativo, las palabras deben indicarse en español (ej. 'with the label "Sujeto" in Spanish'). CRITICO — LA IMAGEN NO PUEDE CONTENER LA RESPUESTA: la ilustracion muestra UNA SOLA escena, la situacion tal como esta. PROHIBIDO generar composiciones de tipo 'antes y despues', dipticos comparativos, paneles divididos, versiones 'correcta vs incorrecta', o cualquier segunda vina que muestre la situacion ya resuelta o mejorada. Si el enunciado pregunta que deberia cambiar, que esta mal, o como se corregiria, dibujar el resultado corregido le entrega la respuesta al alumno y el reactivo deja de medir nada: bastaria describir el segundo panel. Nada de flechas de transformacion ni etiquetas del tipo 'ANTES'/'DESPUES'. Además, el 'enunciado' de la pregunta debe hacer referencia directa e indispensable a los elementos visuales de esa imagen (ej. 'Observa la ilustración y responde...', 'Según el diagrama generado...'), de modo que el reactivo requiera analizar la imagen para resolverse.
-        8. Si el tipo es DETECCION_ERRORES, el 'enunciado' debe ser un parrafo fluido y sencillo, apropiado para un estudiante de secundaria, que contenga de 2 a 3 errores conceptuales basados en el texto. TAMAÑO: cada error en 'opciones_o_respuesta' es UNA o DOS palabras como MAXIMO (un sustantivo, un adjetivo o un sustantivo con su adjetivo: 'nucleolo', 'pared celular', 'pesimista'), y cada correccion en 'respuesta_correcta' tambien es de UNA o DOS palabras como MAXIMO. Las correcciones van separadas por '|' en el mismo orden. Cada error debe aparecer EXACTAMENTE igual (mismas letras y tildes) dentro del enunciado. ARTICULOS Y CONECTORES FUERA: el error y su correccion NUNCA empiezan con un articulo, preposicion o conector (el, la, los, las, un, una, unos, unas, de, del, al, en, con, por, para, y, que, su, sus); esas palabras se quedan en el texto. CONCORDANCIA OBLIGATORIA: como el articulo se queda en el texto, la correccion DEBE tener el MISMO genero y el MISMO numero que el error, de modo que al reemplazar una por otra la oracion siga siendo perfectamente gramatical. Correcto: 'una pared celular' -> 'una membrana celular' (femenino singular en ambos). Incorrecto: 'una megalopolis' -> 'territorios' (produce 'una territorios'); 'la membrana' -> 'nucleo' (produce 'la nucleo'). Si no encuentras una correccion que concuerde, elige otro error. Los errores deben ser faciles de reconocer para quien leyo el material, no trampas.
+        8. Si el tipo es DETECCION_ERRORES, el 'enunciado' debe ser un parrafo fluido y sencillo, apropiado para el estudiante descrito arriba, que contenga de 2 a 3 errores conceptuales basados en el texto. TAMAÑO: cada error en 'opciones_o_respuesta' es UNA o DOS palabras como MAXIMO (un sustantivo, un adjetivo o un sustantivo con su adjetivo: 'nucleolo', 'pared celular', 'pesimista'), y cada correccion en 'respuesta_correcta' tambien es de UNA o DOS palabras como MAXIMO. Las correcciones van separadas por '|' en el mismo orden. Cada error debe aparecer EXACTAMENTE igual (mismas letras y tildes) dentro del enunciado. ARTICULOS Y CONECTORES FUERA: el error y su correccion NUNCA empiezan con un articulo, preposicion o conector (el, la, los, las, un, una, unos, unas, de, del, al, en, con, por, para, y, que, su, sus); esas palabras se quedan en el texto. CONCORDANCIA OBLIGATORIA: como el articulo se queda en el texto, la correccion DEBE tener el MISMO genero y el MISMO numero que el error, de modo que al reemplazar una por otra la oracion siga siendo perfectamente gramatical. Correcto: 'una pared celular' -> 'una membrana celular' (femenino singular en ambos). Incorrecto: 'una megalopolis' -> 'territorios' (produce 'una territorios'); 'la membrana' -> 'nucleo' (produce 'la nucleo'). Si no encuentras una correccion que concuerde, elige otro error. Los errores deben ser faciles de reconocer para quien leyo el material, no trampas.
         9. Si el tipo es VIDEO_EXPLICATIVO, es OBLIGATORIO rellenar el campo 'leccion' con un curso/videolección que conste de exactamente 3 diapositivas sobre el tema. Cada diapositiva debe tener un 'titulo', una lista de 2 a 3 'puntos_clave', una 'narracion' de 4 a 6 oraciones detalladas que expliquen el concepto, un 'ejemplo' práctico/cotidiano de ese concepto, y un 'prompt_imagen' con una descripción en inglés de 2D vector graphic/educational diagram representando esa diapositiva. CRÍTICO DE IDIOMA Y TEXTO: El prompt_imagen de cada diapositiva debe indicar expresamente evitar textos en inglés, utilizando frases como 'without any English text' o 'completely textless', o especificando que cualquier texto requerido sea en español. Las 'preguntas' generadas deben ser cuestionarios de opcion multiple basados en lo que se explica en estas diapositivas.
-        10. CONTROL ESTRICTO DE LONGITUD Y CALIDAD DE DISTRACTORES (OPCION_MULTIPLE, VISUAL_QUIZ, VIDEO_EXPLICATIVO): Las 4 alternativas de cada pregunta DEBEN tener una longitud en caracteres y palabras muy similar (margen maximo +-15%%). Queda TERMINANTEMENTE PROHIBIDO que la respuesta correcta sea la opcion mas larga o la mas desarrollada. Los 3 distractores deben basarse en errores conceptuales verosimiles y convincentes con el mismo vocabulario tecnico y extension que la clave correcta. Asegurate de que al menos un distractor tenga igual o mayor extension que la respuesta correcta.
         
         ESQUEMA OBLIGATORIO:
         %s
@@ -283,17 +284,53 @@ public class PromptTemplateService {
         """.formatted(cabecera(audiencia), bloomLinea, difLinea, cantidad, tipo, exclusionRegla, ejemplos, UNIVERSAL_SCHEMA, texto);
     }
 
+    /**
+     * Ejemplos del mismo nivel que el estudiante: un modelo imita la forma de sus ejemplos, y uno
+     * universitario hacía que las preguntas de 2.° de primaria salieran largas y forzadas.
+     */
+    static final String EJEMPLOS_PRIMARIA_BAJA = """
+                [EJEMPLO — 2.° de primaria, Comprender]
+                Pregunta: Lucía quiere contar a su clase cómo es el cuy. ¿Qué debe decir primero?
+                A) Cómo es su cuerpo y su pelaje ← CORRECTA
+                B) Lo que ella comió en el almuerzo
+                C) El nombre de todos sus amigos
+                D) Cuántas páginas tiene su cuaderno
+                Justificación: Al describir un animal se empieza por cómo es. Las demás son cosas que un niño de verdad podría querer contar, pero no describen al animal. Ninguna tiene palabras de relleno.
+
+                [EJEMPLO — 3.° de primaria, Aplicar]
+                Pregunta: En el texto, el cóndor vuela alto para buscar comida. ¿Qué haría un cóndor con hambre?
+                A) Volar alto y mirar el suelo ← CORRECTA
+                B) Quedarse quieto en su nido
+                C) Nadar en el río más cercano
+                D) Esconderse debajo de una roca
+                Justificación: Aplica lo leído a una situación nueva. Los distractores son conductas reales de otros animales, por eso son creíbles.
+                """;
+
+    static final String EJEMPLOS_PRIMARIA_ALTA = """
+                [EJEMPLO — 5.° de primaria, Comprender]
+                Pregunta: ¿Por qué las abejas son importantes para los cultivos?
+                A) Llevan el polen de una flor a otra ← CORRECTA
+                B) Comen las plagas que dañan las hojas
+                C) Hacen que la lluvia caiga más seguido
+                D) Abonan la tierra con la miel que producen
+                Justificación: Los distractores son ideas que un niño podría creer (las abejas como insectos útiles en general), del mismo largo y sin relleno.
+                """;
+
     //EJEMPLOS DE FEW-SHOT
-    private String obtenerEjemplosPorTipo(String tipo) {
+    private String obtenerEjemplosPorTipo(String tipo, PerfilAudiencia audiencia) {
+        if (OPCION_MULTIPLE.equals(tipo) && audiencia != null && audiencia.esConocido() && !audiencia.secundaria()) {
+            Integer g = audiencia.grado();
+            return g != null && g <= 4 ? EJEMPLOS_PRIMARIA_BAJA : EJEMPLOS_PRIMARIA_ALTA;
+        }
         return switch (tipo) {
             case OPCION_MULTIPLE -> """
                 [EJEMPLO 1 — Nivel: Analizar]
-                Pregunta: ¿Cuál diferencia entre mitosis y meiosis explica mejor la variabilidad genética entre generaciones?
-                A) La mitosis recombina cromosomas homólogos durante las fases intermedias de la división celular
-                B) La meiosis produce recombinación genética y dos divisiones celulares consecutivas sucesivas ← CORRECTA
-                C) La mitosis genera cuatro células hijas genéticamente idénticas mediante una duplicación reducida
-                D) La meiosis incrementa la tasa de mutaciones cromosómicas espontáneas durante la anafase tardía
-                Justificación: Solo B identifica el mecanismo real de variabilidad; las demás alternativas son distractores plausibles con términos biológicos reales y extensión idéntica a la correcta.
+                Pregunta: ¿Qué diferencia entre mitosis y meiosis explica la variabilidad genética entre generaciones?
+                A) La mitosis produce células hijas con la mitad de cromosomas
+                B) La meiosis mezcla los cromosomas de ambos progenitores ← CORRECTA
+                C) La mitosis ocurre solo en las células reproductoras
+                D) La meiosis copia el ADN sin ningún cambio
+                Justificación: Solo B explica la variabilidad. Cada distractor es una confusión típica entre mitosis y meiosis, con un largo parecido y sin relleno.
 
                 [EJEMPLO 2 — Nivel: Evaluar]
                 Pregunta: ¿Qué limitación presenta la afirmación económica "incrementar los impuestos siempre reduce el consumo"?

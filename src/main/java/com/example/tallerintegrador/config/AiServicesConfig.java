@@ -640,6 +640,11 @@ public class AiServicesConfig {
                       propios del estudiante descrito.
                     - respuestasCorrectas: false si alguna respuesta (de paraComprobar o de las
                       preguntas del guion) es incorrecta, o si hay más de una defendible.
+                    - alternativasCreibles: en las preguntas con alternativas, false si alguna
+                      incorrecta es absurda o se descarta sin saber el tema, si está mal escrita
+                      (palabras de relleno, frases que no se dicen así), o si el enunciado regala
+                      la respuesta. Escribe cada caso en problemas, empezando por "Alternativas:".
+                      Si no hay alternativas, true.
                     - problemas: solo los que hacen false alguno de los campos anteriores, cada uno
                       citando la frase exacta y diciendo cómo arreglarla. No anotes sugerencias de
                       estilo. Vacía si no hay.
@@ -759,10 +764,12 @@ public class AiServicesConfig {
                       el estudiante. Háblale de tú, con calidez y sin infantilizar.
                     - pregunta: una pregunta corta sobre lo que acabas de explicar, con 2 a 4
                       alternativas y una sola correcta (`correcta` copia su texto exacto). Que pida
-                      entender, no repetir palabras. Todas las alternativas con largo y detalle
-                      parecidos: la correcta nunca debe ser la más larga ni la más precisa, y las
-                      incorrectas deben ser errores que un estudiante de verdad cometería, no
-                      absurdos ("para gastar más tiempo").
+                      entender, no repetir palabras. Las incorrectas son errores que un estudiante
+                      de esa edad cometería de verdad, nunca absurdos ni chistes: si un niño las
+                      descarta sin pensar, la pregunta no enseña nada. Las alternativas tienen un
+                      largo parecido, no idéntico; no agregues palabras solo para igualarlas. El
+                      enunciado no debe contener la respuesta (no preguntes qué come un animal
+                      "omnívoro").
                     - pista: ayuda a pensar sin decir la respuesta.
                     - reexplicacion: la misma idea con otras palabras y otro ejemplo, para quien
                       se equivocó.
