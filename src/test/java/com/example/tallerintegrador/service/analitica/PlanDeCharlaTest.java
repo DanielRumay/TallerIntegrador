@@ -1,5 +1,6 @@
 package com.example.tallerintegrador.service.analitica;
 
+import com.example.tallerintegrador.service.util.TiposDePregunta;
 import com.example.tallerintegrador.service.util.VocabularioFrecuente;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -59,5 +60,32 @@ class PlanDeCharlaTest {
         assertFalse(v.rarasPara(texto, "III", "La idiosincrasia del pueblo").contains("idiosincrasia"));
         assertTrue(v.rarasPara(texto, null, "").isEmpty());
         assertTrue(v.rarasPara("El perro corre por la calle", "III", "").isEmpty());
+    }
+
+    @RepeatedTest(20)
+    void conLaDeteccionDeErroresApagadaNoSaleEnCharlasNiDesafio() {
+        TiposDePregunta.fijarDeteccionErrores(false);
+        for (Double dominio : DOMINIOS) {
+            assertTrue(PlanDeCharla.armar(false, dominio, new Random()).stream().noneMatch(p -> p.tipo().equals(PlanDeCharla.DE)));
+        }
+        List<PlanDeCharla.Paso> desafio = PlanDeCharla.desafio(false);
+        assertEquals(3, desafio.size());
+        assertEquals(new PlanDeCharla.Paso(PlanDeCharla.OM, "Analizar"), desafio.get(1));
+    }
+
+    @Test
+    void encendidaVuelveASalir() {
+        try {
+            TiposDePregunta.fijarDeteccionErrores(true);
+            assertEquals(new PlanDeCharla.Paso(PlanDeCharla.DE, "Analizar"), PlanDeCharla.desafio(false).get(1));
+            Random azar = new Random(1);
+            boolean salio = false;
+            for (int i = 0; i < 200 && !salio; i++) {
+                salio = PlanDeCharla.armar(false, 0.9, azar).stream().anyMatch(p -> p.tipo().equals(PlanDeCharla.DE));
+            }
+            assertTrue(salio);
+        } finally {
+            TiposDePregunta.fijarDeteccionErrores(false);
+        }
     }
 }

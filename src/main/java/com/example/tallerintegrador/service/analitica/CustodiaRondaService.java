@@ -77,7 +77,7 @@ public class CustodiaRondaService {
 
     /** Lo único de una pregunta que puede salir antes de contestarla. */
     private static final List<String> CAMPOS_VISIBLES =
-            List.of("id", "enunciado", "concepto", "prompt_imagen", "base64_imagen", "tipo_pregunta", "nivel_bloom");
+            List.of("id", "texto_base", "enunciado", "concepto", "prompt_imagen", "base64_imagen", "tipo_pregunta", "nivel_bloom");
     /** Datos del lote que la pantalla necesita. El resto (métricas, tokens) no le sirve al alumno. */
     private static final List<String> LOTE_VISIBLE = List.of(
             "tecnica", "tipo_pregunta", "nivel_bloom", "nivel_bloom_orden", "nivel_bloom_obj", "es_hots", "leccion",
@@ -943,7 +943,10 @@ public class CustodiaRondaService {
         int extraBloom = bloom.matches(".*(5|6|evalu|crea|sintes).*") ? 20 : bloom.matches(".*(3|4|aplic|anali).*") ? 10 : 0;
         int extraTipo = abierta ? 45 : "DETECCION_ERRORES".equals(tipo) ? 30 : 0;
         double total = 8 + palabras * 0.4 + extraBloom + extraTipo;
-        return Math.min(150, Math.max(15, (int) Math.round(total / 5) * 5));
+        int segundos = Math.min(150, Math.max(15, (int) Math.round(total / 5) * 5));
+        // El texto base se lee en silencio antes de la pregunta: un cuarto de segundo por palabra.
+        String base = texto(p.get("texto_base")).trim();
+        return base.isEmpty() ? segundos : segundos + (int) Math.round(base.split("\\s+").length * 0.25 / 5) * 5;
     }
 
     // ── Soporte ─────────────────────────────────────────────────────────

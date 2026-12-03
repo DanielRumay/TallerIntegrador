@@ -265,6 +265,158 @@ class ControlDeCalidadReactivosTest {
     }
 
     @Test
+    @DisplayName("El verificador y el resolvedor ven el texto base encima de la pregunta; uno inventado se quita antes")
+    void elVerificadorVeElTextoBase() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Aplicar", true, true),
+                new VerificadorDeLote.VerificacionDeReactivo(2, true, "cita", "Aplicar", true, true));
+        String material = "Alexander coloca el termómetro dentro de la botella 1 y la asegura con plastilina. "
+                + "Empieza a medir la temperatura cada 5 minutos hasta completar los 30 minutos.";
+        Map<String, Object> conCita = reactivo("¿Qué variable registra el termómetro en la experiencia de Alexander?");
+        conCita.put("texto_base", "Alexander coloca el termómetro dentro de la botella 1 y la asegura con plastilina. "
+                + "Empieza a medir la temperatura cada 5 minutos.");
+        Map<String, Object> inventado = reactivo("¿Qué hizo Alexander con la olla?");
+        inventado.put("texto_base", "Alexander calentó una olla de barro sobre la cocina de leña durante toda la tarde.");
+        List<Object> preguntas = new ArrayList<>(List.of(conCita, inventado));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", material, "Aplicar");
+
+        verify(verificador).verificar(contains("TEXTO BASE (el estudiante lo lee encima de la pregunta): Alexander coloca el termómetro"));
+        verify(verificador, never()).verificar(contains("olla de barro"));
+        assertThat(conCita).containsKey("texto_base");
+        assertThat(inventado).doesNotContainKey("texto_base");
+    }
+
+    private static final String FICHA_ALEXANDER = "[Fuente: ficha.pdf]\nLuego, Alexander coloca el termómetro dentro de la botella 1 y la asegura "
+            + "con plastilina, dejando un espacio para la entrada de la cañita. Los metales conducen el calor porque sus electrones libres se mueven.";
+
+    @Test
+    @DisplayName("La pregunta que nombra a Alexander sin texto base recibe el pasaje que lo presenta antes de verificarse")
+    void completaElCasoAntesDeVerificar() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Aplicar", true, true),
+                new VerificadorDeLote.VerificacionDeReactivo(2, true, "cita", "Aplicar", true, true));
+        Map<String, Object> nombra = reactivo("¿Qué anotó Alexander cada 5 minutos?");
+        List<Object> preguntas = new ArrayList<>(List.of(nombra, reactivo("¿Qué es la conducción?")));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", FICHA_ALEXANDER, "Aplicar");
+
+        verify(verificador).verificar(contains("TEXTO BASE (el estudiante lo lee encima de la pregunta): Luego, Alexander coloca el termómetro"));
+        assertThat(nombra).containsEntry("texto_base_automatico", true);
+    }
+
+    @Test
+    @DisplayName("Si no hay un pasaje que presente el caso, el verificador recibe el aviso")
+    void avisaLosCasosNombradosSinTexto() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Aplicar", true, true));
+        List<Object> preguntas = new ArrayList<>(List.of(reactivo("¿Qué anotó Alexander cada 5 minutos?")));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", "[Fuente: ficha.pdf]\nLuego, Alexander anota todo.", "Aplicar");
+
+        verify(verificador).verificar(contains("¿Qué anotó Alexander cada 5 minutos?\nALTERNATIVAS: A) El sustantivo | B) El verbo\n"
+                + "RESPUESTA MARCADA: A) El sustantivo\nNOMBRA SIN TEXTO BASE: Alexander"));
+    }
+
+    @Test
+    @DisplayName("Si el texto base regala la respuesta, se quita; si la pregunta nombra un caso, se descarta")
+    void textoQueRegalaLaRespuesta() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Conocer", true, true, true),
+                new VerificadorDeLote.VerificacionDeReactivo(2, true, "cita", "Conocer", true, true, true),
+                new VerificadorDeLote.VerificacionDeReactivo(3, true, "cita", "Conocer", true, true, false));
+        Map<String, Object> concepto = reactivo("¿Por qué los metales conducen bien el calor?");
+        concepto.put("texto_base", "Los metales conducen el calor porque sus electrones libres se mueven.");
+        Map<String, Object> caso = reactivo("¿Qué asegura Alexander con plastilina?");
+        caso.put("texto_base", "Luego, Alexander coloca el termómetro dentro de la botella 1 y la asegura con plastilina.");
+        Map<String, Object> intacta = reactivo("¿Dónde coloca Alexander el termómetro?");
+        intacta.put("texto_base", "Alexander coloca el termómetro dentro de la botella 1 y la asegura con plastilina, dejando un espacio.");
+        List<Object> preguntas = new ArrayList<>(List.of(concepto, caso, intacta));
+
+        var resumen = control.aplicar(preguntas, "OPCION_MULTIPLE", FICHA_ALEXANDER, "Conocer");
+
+        assertThat(resumen.descartados()).isEqualTo(1);
+        assertThat(preguntas).containsExactly(concepto, intacta);
+        assertThat(concepto).doesNotContainKey("texto_base");
+        assertThat(intacta).containsKey("texto_base");
+    }
+
+    @Test
+    @DisplayName("En una pregunta de lectura el fragmento se conserva aunque contenga la respuesta")
+    void lecturaConservaElFragmento() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Conocer", true, true, true));
+        Map<String, Object> lectura = reactivo("Según el narrador, ¿qué le pasa al Sol con el paso del tiempo?");
+        lectura.put("texto_base", "Luego, Alexander coloca el termómetro dentro de la botella 1 y la asegura con plastilina.");
+        List<Object> preguntas = new ArrayList<>(List.of(lectura));
+
+        var resumen = control.aplicar(preguntas, "OPCION_MULTIPLE", FICHA_ALEXANDER, "Conocer");
+
+        assertThat(resumen.descartados()).isZero();
+        assertThat(lectura).containsKey("texto_base");
+    }
+
+    @Test
+    @DisplayName("C29: el resolvedor responde las preguntas de lectura solo con su fragmento")
+    void resolvedorLeeSoloElFragmento() {
+        Map<String, Object> lectura = reactivo("Según el texto, ¿por qué giran los planetas?");
+        lectura.put("texto_base", "Los astros, al girar, hacen girar a los orbes más pequeños.");
+        assertThat(control.paraResolver(lectura)).startsWith("PREGUNTA DE LECTURA").contains("TEXTO BASE");
+        // Sin fragmento, o si no es de lectura, va como antes.
+        Map<String, Object> conceptual = reactivo("¿Qué es la conducción?");
+        conceptual.put("texto_base", "La conducción transmite el calor.");
+        assertThat(control.paraResolver(conceptual)).doesNotContain("PREGUNTA DE LECTURA");
+        assertThat(control.paraResolver(reactivo("Según el texto, ¿qué pasa?"))).doesNotContain("PREGUNTA DE LECTURA");
+    }
+
+    private Map<String, Object> deteccion(String parrafo) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enunciado", parrafo);
+        m.put("opciones_o_respuesta", List.of("convección", "aislante"));
+        m.put("respuesta_correcta", "conducción|conductor");
+        return m;
+    }
+
+    @Test
+    @DisplayName("En corrección de errores el verificador ve los errores y sus correcciones, no 'alternativas'")
+    void deteccionSeVerificaComoTal() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Razonar", false, true),
+                new VerificadorDeLote.VerificacionDeReactivo(2, false, "cita", "Razonar", true, true));
+        Map<String, Object> bien = deteccion("El calor pasa por convección en la varilla, que es un buen aislante.");
+        Map<String, Object> mal = deteccion("El metal es un aislante y transmite por convección.");
+        List<Object> preguntas = new ArrayList<>(List.of(bien, mal));
+
+        var resumen = control.aplicar(preguntas, "DETECCION_ERRORES", "material", "Analizar");
+
+        verify(verificador).verificar(contains("ERRORES QUE EL ALUMNO DEBE ENCONTRAR EN EL PÁRRAFO: convección | aislante\n"
+                + "CORRECCIÓN DE CADA ERROR, EN EL MISMO ORDEN: conducción|conductor"));
+        // "Alternativas no creíbles" no aplica a un párrafo con errores: no se descarta por eso.
+        assertThat(preguntas).containsExactly(bien);
+        assertThat(resumen.descartados()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Si el verificador rechaza todo el lote, se conserva pero queda marcado para que el banco no lo guarde")
+    void loteRechazadoQuedaMarcado() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "x", "Conocer", true, false));
+        Map<String, Object> unica = reactivo("¿Qué concluyó Alexander?");
+        List<Object> preguntas = new ArrayList<>(List.of(unica));
+
+        control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Conocer");
+
+        assertThat(preguntas).hasSize(1);
+        assertThat(unica).containsEntry(ControlDeCalidadReactivos.RECHAZADA_POR_VERIFICADOR, true);
+    }
+
+    @Test
+    @DisplayName("Si el verificador dice que no es autónoma aun con su texto base, se descarta")
+    void noAutonomaSeDescartaAunConTextoBase() {
+        verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, true, "cita", "Aplicar", true, true),
+                new VerificadorDeLote.VerificacionDeReactivo(2, true, "cita", "Aplicar", true, false));
+        List<Object> preguntas = new ArrayList<>(List.of(reactivo("Primera pregunta del lote"), reactivo("¿Qué concluyó Nicolás?")));
+
+        var resumen = control.aplicar(preguntas, "OPCION_MULTIPLE", "material", "Aplicar");
+
+        assertThat(resumen.descartados()).isEqualTo(1);
+        assertThat(((Map<?, ?>) preguntas.get(0)).get("enunciado")).isEqualTo("Primera pregunta del lote");
+    }
+
+    @Test
     @DisplayName("Si el verificador rechaza todo el lote, se conserva")
     void noDejaAlAlumnoSinEvaluacion() {
         verificadorResponde(new VerificadorDeLote.VerificacionDeReactivo(1, false, "x", "Recordar"));

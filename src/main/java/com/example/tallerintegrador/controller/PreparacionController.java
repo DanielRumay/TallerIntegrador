@@ -86,6 +86,15 @@ public class PreparacionController {
         return ResponseEntity.ok(Map.of("clases", clases.paraDocente(id), "banco", banco.resumen(id)));
     }
 
+    /** Las preguntas que Aria preparó para las charlas de la semana, para revisarlas. */
+    @GetMapping("/clases/semana/{semanaId}/banco")
+    @PreAuthorize(DOCENTE)
+    public ResponseEntity<?> bancoDeCharla(@PathVariable String semanaId) {
+        Long id = idHasher.decode(semanaId);
+        acceso.exigirAccesoASemana(id);
+        return ResponseEntity.ok(Map.of("preguntas", banco.paraDocente(id)));
+    }
+
     @PutMapping("/clases/{claseId}")
     @PreAuthorize(DOCENTE)
     public ResponseEntity<?> revisarClase(@PathVariable Long claseId, @RequestBody Map<String, String> req) {

@@ -159,4 +159,40 @@ class LibroServiceTest {
         assertThat(LibroService.tituloDePagina("Capítulo IV. El átomo\n", unidad)).isEqualTo("Capítulo IV. El átomo");
         assertThat(LibroService.tituloDePagina("En la unidad 3 vimos que el agua se evapora con el calor del sol.", unidad)).isNull();
     }
+
+    @Test
+    @DisplayName("Fichas del Minedu: la cabecera viene pegada al número de página y al grado; el índice no abre ninguna ficha")
+    void cabecerasDeFichasDelMinedu() {
+        var ficha = LibroService.NIVELES.get(1);
+        // Texto real de PDFBox en Fichas de aprendizaje de Comunicación 2 y 4 (Minedu, 2025).
+        assertThat(LibroService.tituloDePagina("\n5Ficha 1 2.° grado de secundaria\nExpresar mensajes escritos", ficha)).startsWith("Ficha 1");
+        assertThat(LibroService.tituloDePagina("\n6 2.° grado de secundaria Ficha 1\nLeemos para reflexionar", ficha)).startsWith("Ficha 1");
+        assertThat(LibroService.tituloDePagina("\n5\n4.° grado de secundariaFicha 1\nRelacionar las ideas", ficha)).startsWith("Ficha 1");
+        assertThat(LibroService.tituloDePagina("\n28\nFicha 24.° grado de secundaria\nLeemos diversos tipos", ficha)).startsWith("Ficha 2");
+        assertThat(LibroService.tituloDePagina("\nÍndice\nFicha   1\n¿Cómo podemos expresar...? 5", ficha)).isNull();
+        // El número de página no se confunde con el de la ficha.
+        assertThat(LibroService.claveDe(LibroService.tituloDePagina("\n26 2.° grado de secundaria Ficha 2\nPropósito", ficha), ficha))
+                .isEqualTo(LibroService.claveDe("Ficha 2", ficha));
+    }
+
+    @Test
+    @DisplayName("Las páginas que pone el docente se validan contra el largo del libro")
+    void paginasDelDocente() {
+        assertThat(LibroService.paginasDe(new LibroService.Rango(7, 9), 80)).containsExactly(7, 8, 9);
+        assertThat(LibroService.paginasDe(new LibroService.Rango(80, 80), 80)).containsExactly(80);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LibroService.paginasDe(new LibroService.Rango(0, 5), 80))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("de la 1 a la 80");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LibroService.paginasDe(new LibroService.Rango(10, 9), 80))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LibroService.paginasDe(new LibroService.Rango(70, 81), 80))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Una parte sin título se nombra por sus páginas")
+    void nombrePorPaginas() {
+        assertThat(LibroService.describir(new java.util.TreeSet<>(Set.of(7, 8, 9)))).isEqualTo("Páginas 7 a 9");
+        assertThat(LibroService.describir(new java.util.TreeSet<>(Set.of(7, 8, 20, 21, 30)))).isEqualTo("Páginas 7 a 8, 20 a 21, 30");
+        assertThat(LibroService.describir(new java.util.TreeSet<>(Set.of(4)))).isEqualTo("Página 4");
+    }
 }

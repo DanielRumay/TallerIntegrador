@@ -307,6 +307,11 @@ public class CharlaService {
             p.put("tipo_pregunta", paso.tipo());
             p.put("nivel_bloom", paso.bloom());
             if (PlanDeCharla.OM.equals(paso.tipo()) && !ReactivoOpcionMultipleGuard.revisar(p).valido()) continue;
+            // El redactor reescribe después de la primera revisión; ver TextoBaseGuard.remiteSinMostrar.
+            if (com.example.tallerintegrador.service.util.TextoBaseGuard.remiteSinMostrar(p)) continue;
+            // Las mismas reglas de forma que el banco (C20): absolutos, preguntas dobles, rúbricas largas.
+            com.example.tallerintegrador.service.util.ReactivoFormaGuard.corregir(p);
+            if (com.example.tallerintegrador.service.util.ReactivoFormaGuard.motivoDeRechazo(p) != null) continue;
             salida.add(p);
         }
         return salida;

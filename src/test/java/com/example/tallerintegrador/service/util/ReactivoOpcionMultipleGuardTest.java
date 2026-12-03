@@ -39,6 +39,18 @@ class ReactivoOpcionMultipleGuardTest {
     }
 
     @Test
+    @DisplayName("C20: se rechaza 'Ninguna de las anteriores' o 'Todas las anteriores'")
+    void rechazaRemisionesALasAnteriores() {
+        for (String mala : List.of("D) Ninguna de las anteriores.", "D) Todas las anteriores", "Ninguna de las alternativas anteriores")) {
+            var v = ReactivoOpcionMultipleGuard.revisar(reactivo(
+                    List.of("A) Porque su padre tiene dinero", "B) Porque llego tarde", mala), "A) Porque su padre tiene dinero"));
+            assertFalse(v.valido(), mala);
+        }
+        assertTrue(ReactivoOpcionMultipleGuard.revisar(reactivo(
+                List.of("A) Ninguna planta crece sin luz", "B) Todas crecen igual"), "A) Ninguna planta crece sin luz")).valido());
+    }
+
+    @Test
     @DisplayName("Se descarta el reactivo cuya unica 'alternativa' es la rubrica")
     void descartaLaRubricaDisfrazadaDeOpcion() {
         // Texto real del caso que aparecio en pantalla.
@@ -107,5 +119,16 @@ class ReactivoOpcionMultipleGuardTest {
                 java.util.Arrays.asList("A) La unica", "   "), "A) La unica"));
 
         assertFalse(v.valido());
+    }
+
+    @Test
+    @DisplayName("C14: una clave que no coincide con ninguna alternativa se descarta")
+    void claveQueNoEstaEntreLasAlternativas() {
+        List<String> alternativas = List.of("A) Si se incrementa el bicarbonato, aumentará el gas", "B) Otra cosa");
+        assertFalse(ReactivoOpcionMultipleGuard.claveEntreAlternativas(alternativas, "A) Se incrementa el bicarbonato, aumentará el gas"));
+        assertTrue(ReactivoOpcionMultipleGuard.claveEntreAlternativas(alternativas, "A) Si se incrementa el bicarbonato, aumentará el gas."));
+        assertTrue(ReactivoOpcionMultipleGuard.claveEntreAlternativas(alternativas, "b) otra cosa"));
+        assertTrue(ReactivoOpcionMultipleGuard.claveEntreAlternativas(alternativas, "B"));
+        assertFalse(ReactivoOpcionMultipleGuard.claveEntreAlternativas(alternativas, "D"));
     }
 }

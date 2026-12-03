@@ -82,6 +82,12 @@ public final class ContadorIA {
 
     /** Escucha para los modelos de LangChain4j. */
     public static final ChatModelListener ESCUCHA = new ChatModelListener() {
+        /** Antes de cada llamada: con IA_LIMITE_RPM espera su turno (ver LimiteDeLlamadas). */
+        @Override
+        public void onRequest(dev.langchain4j.model.chat.listener.ChatModelRequestContext contexto) {
+            LimiteDeLlamadas.esperarTurno();
+        }
+
         @Override
         public void onResponse(ChatModelResponseContext contexto) {
             var uso = contexto.chatResponse() == null ? null : contexto.chatResponse().tokenUsage();

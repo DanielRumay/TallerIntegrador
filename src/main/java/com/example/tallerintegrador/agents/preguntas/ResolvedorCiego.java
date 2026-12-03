@@ -29,10 +29,31 @@ public interface ResolvedorCiego {
      * @param eleccion        número de la alternativa elegida, desde 1; 0 si ninguna es correcta
      * @param unicaDefendible false si hay más de una alternativa defendible o ninguna
      * @param motivo          por qué, en una frase
+     * @param correctas       números de TODAS las alternativas que cumplen lo que pide el enunciado,
+     *                        juzgadas una por una (C15: en "¿qué variable mantienes igual?" eligió la
+     *                        respuesta de libro sin notar que otras dos también lo eran)
      */
     record Resolucion(
         @JsonProperty(required = true) int id,
         @JsonProperty(required = true) int eleccion,
         @JsonProperty(required = true) boolean unicaDefendible,
-        @JsonProperty(required = true) String motivo) {}
+        @JsonProperty(required = true) String motivo,
+        List<Integer> correctas) {
+
+        public Resolucion(int id, int eleccion, boolean unicaDefendible, String motivo) {
+            this(id, eleccion, unicaDefendible, motivo, null);
+        }
+
+        /** La clave no es la única correcta, o no es correcta. */
+        public boolean discrepaCon(int clave) {
+            if (eleccion != clave || !unicaDefendible) return true;
+            return correctas != null && !correctas.isEmpty() && (correctas.size() != 1 || !correctas.contains(clave));
+        }
+
+        /** Otras alternativas correctas además de la clave; vacío si la clave no está entre las correctas. */
+        public List<Integer> otrasCorrectas(int clave) {
+            if (correctas == null || !correctas.contains(clave)) return List.of();
+            return correctas.stream().filter(c -> c != clave).toList();
+        }
+    }
 }

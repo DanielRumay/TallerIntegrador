@@ -28,11 +28,18 @@ public interface RedactorPorGrado {
      * @param id        índice del reactivo en el lote, desde 1
      * @param enunciado enunciado redactado para el grado
      * @param opciones  mismas alternativas, en el mismo orden, redactadas para el grado; vacío si no tiene
-     * @param cambios   qué se cambió, en una frase
+     * @param cambios     qué se cambió, en una frase
+     * @param explicacion lo que lee el estudiante después de responder, redactado para el grado
      */
     record Redaccion(
         @JsonProperty(required = true) int id,
         @JsonProperty(required = true) String enunciado,
         @JsonProperty(required = true) List<String> opciones,
-        @JsonProperty(required = true) String cambios) {}
+        @JsonProperty(required = true) String cambios,
+        @JsonProperty(required = true) String explicacion) {
+
+        public Redaccion(int id, String enunciado, List<String> opciones, String cambios) {
+            this(id, enunciado, opciones, cambios, null);
+        }
+    }
 }

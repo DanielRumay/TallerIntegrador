@@ -115,7 +115,9 @@ public class MarcoCneb {
                 .append(area).append(", ciclo ").append(audiencia.ciclo()).append(", ")
                 .append(audiencia.grado()).append(primaria ? ".° de primaria.\n" : ".° de secundaria.\n")
                 .append("Cada reactivo debe contribuir a una de estas competencias, con la exigencia propia de este grado. "
-                        + "Escribe su nombre exacto en 'competencia_cneb'.\n");
+                        + "Escribe su nombre exacto en 'competencia_cneb'. Elígela por la actividad que la pregunta pone "
+                        + "en juego, no por el tema de la ficha: en Comunicación, una pregunta sobre exponer, dar un "
+                        + "testimonio o escuchar es de la competencia oral aunque la ficha también pida escribir.\n");
         delArea.forEach((nombre, competencia) -> {
             Ciclo ciclo = competencia.ciclos().get(audiencia.ciclo());
             sb.append("- COMPETENCIA: ").append(nombre).append('\n');

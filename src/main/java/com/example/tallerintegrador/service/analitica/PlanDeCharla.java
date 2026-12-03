@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import com.example.tallerintegrador.service.util.TiposDePregunta;
+
 /**
  * Decide qué tipo de pregunta y qué nivel lleva cada momento de una charla con Aria.
  *
@@ -44,9 +46,10 @@ public final class PlanDeCharla {
 
     /** Cierre de la semana: en secundaria termina enseñándole a Aria o defendiendo una idea. */
     public static List<Paso> desafio(boolean primaria) {
-        return primaria
-                ? List.of(new Paso(VF, "Aplicar"), new Paso(OM, "Aplicar"), new Paso(OM, "Analizar"))
-                : List.of(new Paso(OM, "Analizar"), new Paso(DE, "Analizar"), new Paso(AB, "Evaluar"));
+        if (primaria) return List.of(new Paso(VF, "Aplicar"), new Paso(OM, "Aplicar"), new Paso(OM, "Analizar"));
+        // Con la detección de errores apagada (TiposDePregunta), su lugar lo toma una de opción múltiple.
+        String analizar = TiposDePregunta.activo(DE) ? DE : OM;
+        return List.of(new Paso(OM, "Analizar"), new Paso(analizar, "Analizar"), new Paso(AB, "Evaluar"));
     }
 
     private static List<Fila> filasPrimaria(Double d) {
@@ -66,7 +69,9 @@ public final class PlanDeCharla {
     private static List<Paso> sortear(List<Fila> filas, Random azar) {
         List<Paso> pasos = new ArrayList<>();
         for (Fila f : filas) {
-            String tipo = f.tipos().get(azar.nextInt(f.tipos().size()));
+            // Un tipo apagado (TiposDePregunta) sale del sorteo; ninguna fila tiene solo detección de errores.
+            List<String> tipos = f.tipos().stream().filter(TiposDePregunta::activo).toList();
+            String tipo = tipos.get(azar.nextInt(tipos.size()));
             for (int i = 0; i < f.cantidad(); i++) pasos.add(new Paso(tipo, f.bloom()));
         }
         return pasos;

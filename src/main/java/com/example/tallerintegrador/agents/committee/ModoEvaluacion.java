@@ -41,7 +41,8 @@ public enum ModoEvaluacion {
 
     /** Nombres válidos, para incrustarlos en el prompt del comité. */
     public static String listaParaPrompt() {
-        return String.join(", ", Arrays.stream(values()).map(Enum::name).toList());
+        return String.join(", ", Arrays.stream(values()).map(Enum::name)
+                .filter(com.example.tallerintegrador.service.util.TiposDePregunta::activo).toList());
     }
 
     /**
@@ -63,6 +64,11 @@ public enum ModoEvaluacion {
 
         for (String crudo : crudos) {
             if (crudo == null || crudo.isBlank()) continue;
+            // Un formato apagado (TiposDePregunta) no se recomienda aunque el modelo lo proponga.
+            if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo(crudo.strip())) {
+                descartados.add(crudo.strip());
+                continue;
+            }
             try {
                 validos.add(ModoEvaluacion.valueOf(crudo.strip().toUpperCase()));
             } catch (IllegalArgumentException noExiste) {

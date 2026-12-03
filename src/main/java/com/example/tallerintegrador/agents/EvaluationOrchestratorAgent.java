@@ -49,7 +49,10 @@ public class EvaluationOrchestratorAgent {
     private final com.example.tallerintegrador.service.metricas.MetricasEstandarizadasService metricasEstandarizadasService;
     private final com.example.tallerintegrador.service.spike.ControlDeCalidadReactivos controlDeCalidad;
     private final AudienciaService audienciaService;
-    private final ObjectMapper           mapper = new ObjectMapper();
+    // Tolera la coma sobrante al final de una lista u objeto: es el error de JSON más común del modelo.
+    static final ObjectMapper LECTOR_TOLERANTE = com.fasterxml.jackson.databind.json.JsonMapper.builder()
+            .enable(com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_TRAILING_COMMA).build();
+    private final ObjectMapper           mapper = LECTOR_TOLERANTE;
 
     // ===========================================================================
     // FASE 1: Generar preguntas (RAG -> Contexto -> StructuredOutput)
@@ -134,6 +137,25 @@ public class EvaluationOrchestratorAgent {
             return generarEvaluacion(tema, archivoId, tipoPregunta, nivelBloom, "STRUCTURED_OUTPUT", cantidad, null, 0, topeRevisionMs);
         } finally {
             AUDIENCIA_FORZADA.remove();
+        }
+    }
+
+    /** Indicaciones solo para el generador, en el mismo hilo; ver la variante con indicaciones. */
+    private static final ThreadLocal<String> INDICACIONES = new ThreadLocal<>();
+
+    /**
+     * Como la anterior, con indicaciones que solo lee el generador: el banco le pasa por qué se
+     * descartaron sus preguntas en la ronda anterior. Hasta C23 (02/12/2026) los filtros no le
+     * avisaban nada y repetía el mismo error en las cuatro rondas de una celda (en C22, absolutos
+     * y "según los conceptos clave" ronda tras ronda).
+     */
+    public Map<String, Object> generarParaAudiencia(String tema, String archivoId, String tipoPregunta, String nivelBloom,
+                                                    int cantidad, PerfilAudiencia audiencia, long topeRevisionMs, String indicaciones) {
+        INDICACIONES.set(indicaciones);
+        try {
+            return generarParaAudiencia(tema, archivoId, tipoPregunta, nivelBloom, cantidad, audiencia, topeRevisionMs);
+        } finally {
+            INDICACIONES.remove();
         }
     }
 
@@ -508,8 +530,10 @@ public class EvaluationOrchestratorAgent {
         if (controlDeCalidad.enDosEtapas() && audiencia != null && audiencia.esConocido()) {
             promptFinal += com.example.tallerintegrador.service.spike.ControlDeCalidadReactivos.INSTRUCCION_PRIMERA_ETAPA;
         }
+        String indicaciones = INDICACIONES.get();
+        if (indicaciones != null && !indicaciones.isBlank()) promptFinal += "\n\n" + indicaciones;
 
-        var respuesta = geminiService.askGemini(promptFinal);
+        var respuesta = geminiService.askGeminiJson(promptFinal);
         try {
             var uso = respuesta.usageMetadata();
             consumo[0] += uso.flatMap(u -> u.promptTokenCount()).orElse(0);

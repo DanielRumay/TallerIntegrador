@@ -96,6 +96,20 @@ class CustodiaRondaServiceTest {
     }
 
     @Test
+    void elTextoBaseLlegaAlAlumnoYSumaTiempoDeLectura() throws Exception {
+        Map<String, Object> r = resultado(5);
+        @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) ((List<?>) r.get("preguntas")).get(0);
+        int sinTexto = CustodiaRondaService.segundosPara(p, "OPCION_MULTIPLE", "Aplicar");
+        p.put("texto_base", "palabra ".repeat(100).trim());
+        String json = new ObjectMapper().writeValueAsString(custodia.protegerGenerada(acceso, "OPCION_MULTIPLE", r));
+        assertTrue(json.contains("\"texto_base\":\"palabra palabra"));
+        // 100 palabras × 0,25 s = 25 s más, la misma fórmula que el reloj del navegador.
+        assertEquals(sinTexto + 25, CustodiaRondaService.segundosPara(p, "OPCION_MULTIPLE", "Aplicar"));
+        p.put("texto_base", "  ");
+        assertEquals(sinTexto, CustodiaRondaService.segundosPara(p, "OPCION_MULTIPLE", "Aplicar"));
+    }
+
+    @Test
     void laRubricaDeUnaAbiertaNoSeEnvia() throws Exception {
         Map<String, Object> r = resultado(5);
         @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) ((List<?>) r.get("preguntas")).get(0);

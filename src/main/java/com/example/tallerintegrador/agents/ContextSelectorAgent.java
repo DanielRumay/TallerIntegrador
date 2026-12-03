@@ -1,5 +1,6 @@
 package com.example.tallerintegrador.agents;
 
+import com.example.tallerintegrador.service.util.TextoBaseGuard;
 import com.example.tallerintegrador.service.ia.GeminiService;
 import com.example.tallerintegrador.service.util.JsonParsingUtils;
 import com.example.tallerintegrador.service.rag.RagRetrieverService.ChunkRelevante;
@@ -90,7 +91,10 @@ public class ContextSelectorAgent {
     /** Concatena los chunks en un texto de contexto limpio */
     private String ensamblarContexto(List<ChunkRelevante> chunks) {
         return chunks.stream()
-                .map(c -> "[Fuente: %s]\n%s".formatted(c.nombreArchivo(), c.texto()))
+                // El rótulo distingue el texto del documento de los resúmenes hechos por el modelo:
+                // el texto base de una pregunta solo puede copiarse de lo primero (ver TextoBaseGuard).
+                .map(c -> "%s %s]\n%s".formatted(c.esResumen() ? TextoBaseGuard.ROTULO_RESUMEN : TextoBaseGuard.ROTULO_FUENTE,
+                        c.nombreArchivo(), c.texto()))
                 .collect(Collectors.joining("\n\n---\n\n"));
     }
 }

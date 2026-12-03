@@ -32,6 +32,13 @@ import org.springframework.context.annotation.Configuration;
 @RequiredArgsConstructor
 public class AiServicesConfig {
 
+    /** RNF7: todo lo que va a los modelos de LangChain4j pasa antes por aquí (ChatModelAnonimizado). */
+    private final com.example.tallerintegrador.service.ia.AnonimizadorPrompts anonimizador;
+
+    private ChatModel anonimizado(ChatModel modelo) {
+        return new ChatModelAnonimizado(modelo, anonimizador::anonimizar);
+    }
+
     @Value("${langchain4j.google-ai-gemini.chat-model.api-key}")
     private String apiKey;
 
@@ -97,7 +104,7 @@ public class AiServicesConfig {
 
     @Bean
     public ChatModel structuredOutputChatModel() {
-        return GoogleAiGeminiChatModel.builder()
+        return anonimizado(GoogleAiGeminiChatModel.builder()
                 .listeners(java.util.List.of(com.example.tallerintegrador.service.metricas.ContadorIA.ESCUCHA))
                 .apiKey(apiKey)
                 .modelName(modelName)
@@ -111,7 +118,7 @@ public class AiServicesConfig {
                 // elegido ese limite. Explicito y configurable: si hay que subirlo o bajarlo,
                 // se ve y se toca desde el entorno.
                 .timeout(Duration.ofSeconds(tiempoLimiteSegundos))
-                .build();
+                .build());
     }
 
     /**
@@ -125,7 +132,7 @@ public class AiServicesConfig {
      */
     @Bean
     public ChatModel segundoPlanoChatModel() {
-        return GoogleAiGeminiChatModel.builder()
+        return anonimizado(GoogleAiGeminiChatModel.builder()
                 .listeners(java.util.List.of(com.example.tallerintegrador.service.metricas.ContadorIA.ESCUCHA))
                 .apiKey(apiKey)
                 .modelName(modeloPreparacion)
@@ -133,7 +140,7 @@ public class AiServicesConfig {
                 .maxRetries(2)
                 .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
                 .timeout(Duration.ofSeconds(120))
-                .build();
+                .build());
     }
 
     /**
@@ -146,7 +153,7 @@ public class AiServicesConfig {
 
     @Bean
     public ChatModel verificacionChatModel() {
-        return GoogleAiGeminiChatModel.builder()
+        return anonimizado(GoogleAiGeminiChatModel.builder()
                 .listeners(java.util.List.of(com.example.tallerintegrador.service.metricas.ContadorIA.ESCUCHA))
                 .apiKey(apiKey)
                 .modelName(modeloVerificacion)
@@ -154,7 +161,7 @@ public class AiServicesConfig {
                 .maxRetries(2)
                 .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
                 .timeout(Duration.ofSeconds(120))
-                .build();
+                .build());
     }
 
     /** Mapa conceptual y contradicciones del material (una vez por material) y la cascada. */
@@ -171,12 +178,12 @@ public class AiServicesConfig {
         if (nivelRazonamiento != null && !nivelRazonamiento.isBlank()) {
             b.thinkingConfig(GeminiThinkingConfig.builder().thinkingLevel(nivelRazonamiento.trim()).build());
         }
-        return b.build();
+        return anonimizado(b.build());
     }
 
     @Bean
     public ChatModel committeeChatModel() {
-        return GoogleAiGeminiChatModel.builder()
+        return anonimizado(GoogleAiGeminiChatModel.builder()
                 .listeners(java.util.List.of(com.example.tallerintegrador.service.metricas.ContadorIA.ESCUCHA))
                 .apiKey(apiKey)
                 .modelName(committeeModelName)
@@ -190,7 +197,7 @@ public class AiServicesConfig {
                 // Mismo motivo que en structuredOutputChatModel: sin tope explicito rige el
                 // defecto del cliente HTTP y una llamada larga se lleva por delante un hilo.
                 .timeout(Duration.ofSeconds(tiempoLimiteSegundos))
-                .build();
+                .build());
     }
 
     @Bean
@@ -457,6 +464,12 @@ public class AiServicesConfig {
                     lo que pide el enunciado, es false. En preguntas abiertas,
                     true si la rúbrica se apoya en el material. Es false si el material la
                     contradice o no permite deducirla. No uses tu conocimiento general.
+                    En corrección de errores (TIPO: corrección de errores), comprueba cada error
+                    por separado: true solo si cada palabra marcada como error contradice de
+                    verdad el material, su corrección es la que dice el material y el resto del
+                    párrafo no contiene otro error sin marcar. Si un "error" en realidad es
+                    correcto, si una corrección también es falsa o si queda un error sin marcar,
+                    es false.
 
                     2. `evidencia`: cita el fragmento del material en que te apoyas, distinto
                     para cada reactivo.
@@ -474,6 +487,38 @@ public class AiServicesConfig {
                     Si el MATERIAL empieza con ACLARACIONES SOBRE EL MATERIAL, mandan sobre el
                     resto del texto: el material se contradice en ese punto y ya se decidió qué es
                     lo correcto. Un reactivo cuya clave contradice la aclaración no está sustentado.
+
+                    4. `alternativasCreibles`: en opción múltiple, false si alguna alternativa
+                    incorrecta trata de otro tema o es absurda, de modo que un estudiante que no
+                    estudió la descarta sin pensar (por ejemplo, ante "¿cómo empiezas un texto
+                    sobre un gato?", la alternativa "Mi mamá me dio un helado"). En verdadero o
+                    falso, false si la afirmación mezcla dos ideas o se delata sola. En preguntas
+                    abiertas y de corrección de errores, true.
+
+                    5. `autonoma`: false si para responder hace falta conocer un caso, un
+                    personaje, un experimento o unos datos del material que el enunciado nombra
+                    pero no describe ("lo que hizo Sebastián", "la conclusión de la ficha"). Una
+                    pregunta sobre conceptos del tema es autónoma aunque se estudien en el material.
+                    Si el reactivo trae TEXTO BASE, el estudiante lo lee encima de la pregunta: lo
+                    que esté descrito ahí cuenta como descrito. Es false si la pregunta usa datos
+                    del caso que no están ni en el enunciado ni en el texto base.
+                    En corrección de errores, es false si para notar un error hay que recordar un
+                    dato puntual de un caso (qué botella usó Alexander, cuánto tardó una canica)
+                    que no está en el texto base; los errores sobre conceptos del tema sí son
+                    autónomos.
+                    Si el reactivo dice NOMBRA SIN TEXTO BASE, el enunciado menciona un nombre
+                    propio del material y no trae el fragmento. La marca es automática: si el
+                    nombre es un lugar o una palabra que no presenta un caso, ignórala. Si es una
+                    persona o un caso del material, es true solo si el propio enunciado da todos
+                    los datos del caso que hacen falta para responder; si hay que haber leído la
+                    ficha para saber qué hizo, midió, usó u obtuvo esa persona, es false.
+
+                    6. `textoBaseRegalaRespuesta`: solo si el reactivo trae TEXTO BASE. true si el
+                    texto base dice lo que la pregunta evalúa, de modo que basta copiarlo o
+                    contrastarlo para responder sin saber el tema (por ejemplo, una afirmación de
+                    verdadero o falso sobre por qué conducen los metales, con un texto base que lo
+                    explica). Un caso, un procedimiento o unos datos que el estudiante debe
+                    interpretar no regalan la respuesta. Sin texto base, false.
                     """)
                 .build();
     }
@@ -492,12 +537,139 @@ public class AiServicesConfig {
                     1. Lee el enunciado y comprueba CADA alternativa por separado contra el
                     material y contra lo que el enunciado pide (por ejemplo, si pide un sujeto
                     tácito, una alternativa con el sujeto escrito no lo es).
-                    2. `eleccion`: el número de la alternativa correcta. 0 si ninguna lo es.
-                    3. `unicaDefendible`: false si dos o más alternativas se pueden defender, o si
-                    ninguna es correcta, o si el material no permite decidir.
-                    4. `motivo`: una frase que explique tu elección.
+                    2. `correctas`: juzga CADA alternativa por separado, como si fuera la única:
+                    "¿esta cumple lo que pide el enunciado, según el material?". Pon los números
+                    de TODAS las que cumplen, aunque sean dos o tres. No te quedes con la respuesta
+                    de libro: en "¿qué variable debes mantener igual?", si el volumen, el tiempo y
+                    la cantidad de gas deben mantenerse iguales, las tres van en `correctas`.
+                    3. `eleccion`: el número de la alternativa que eliges. 0 si ninguna es correcta.
+                    4. `unicaDefendible`: false si `correctas` tiene dos o más, o ninguna, o si el
+                    material no permite decidir.
+                    5. `motivo`: una frase que explique tu elección; si hay más de una correcta,
+                    di por qué cada una cumple.
+                    6. Si la pregunta dice PREGUNTA DE LECTURA, respóndela SOLO con su TEXTO BASE,
+                    no con el resto del material ni con lo que sabes. Una alternativa es correcta
+                    solo si el texto base la dice o se deduce directamente de él. Fíjate en quién
+                    hace qué y en qué causa qué según el texto: una alternativa que repite sus
+                    palabras pero cambia la causa o el sujeto no es correcta. Si la respuesta no
+                    está en el texto base, `eleccion` es 0.
                     Si el MATERIAL empieza con ACLARACIONES SOBRE EL MATERIAL, esas aclaraciones
                     mandan sobre el resto del texto.
+                    """)
+                .build();
+    }
+
+    // Revisa una pregunta como un profesor de ciencias, sin clave ni material. Ver RevisorCientifico.
+    // Texto probado sobre 5 preguntas defectuosas y 23 buenas de C15 a C19 (marcó 5 y 3).
+    @Bean
+    public com.example.tallerintegrador.agents.preguntas.RevisorCientifico revisorCientifico(
+            ChatModel structuredOutputChatModel) {
+        return AiServices.builder(com.example.tallerintegrador.agents.preguntas.RevisorCientifico.class)
+                .chatModel(structuredOutputChatModel)
+                .systemMessage("""
+                    Eres un profesor de secundaria (Perú) que revisa una pregunta de opción múltiple
+                    antes de dársela a sus alumnos. No conoces la clave. El PAPEL que viene al
+                    inicio dice de qué área eres y con qué criterio se juzga en esa área.
+                    Juzga CADA alternativa por separado: ¿es correcta o defendible como respuesta a
+                    lo que pide el enunciado, con el criterio de tu área y el nivel escolar?
+                    Acepta el material tal como está y las simplificaciones propias del nivel
+                    escolar: no pidas precisiones de nivel universitario.
+                    `correctas`: los números de las alternativas correctas o defendibles.
+                    `unicaDefendible`: false si hay más de una o ninguna.
+                    `problema`: anota SOLO lo que corregirías antes de usar la pregunta: la mejor
+                    respuesta es falsa; otra alternativa también es correcta; ninguna es correcta;
+                    el enunciado es confuso o se contradice; o la respuesta depende de un dato o
+                    supuesto que la pregunta no da. Si no hay nada de eso, déjalo vacío.
+                    Si vienen FRAGMENTOS DE LA FICHA, úsalos para conocer el material: textos,
+                    cantidades, tablas, gráficos y pasos. Anota también en `problema` si la mejor
+                    respuesta CONTRADICE lo que la ficha dice o muestra (por ejemplo, cuenta mal
+                    las mediciones de su tabla o pone los ejes al revés de su gráfico).
+                    Tres cosas NO son problemas de la pregunta:
+                    - Un error de la propia ficha. Si la pregunta está bien, apruébala aunque la
+                      ficha se equivoque en otra parte; si la ficha se contradice con sus propios
+                      datos, mandan los datos.
+                    - Que algo no aparezca en los fragmentos: solo ves una parte del material.
+                      Falso es lo que contradice la ficha o el conocimiento del área, no lo que no ves.
+                    - En una AFIRMACIÓN que se juzga como verdadera o falsa: que omita detalles o
+                      no copie la ficha palabra por palabra. Incompleto no es falso.
+                    En cambio, en las ALTERNATIVAS de opción múltiple sé estricto: si un
+                    distractor también se puede defender como respuesta (aunque sea en parte, con
+                    la ciencia o con la ficha), eso SÍ es un problema: márcalo en `correctas` y en
+                    `problema`. Una clave dudosa o que no es la que el material enseña también lo es.
+                    Si vienen ACLARACIONES SOBRE EL MATERIAL, mandan sobre los fragmentos: dicen
+                    qué versión se enseña cuando la ficha se contradice.
+                    """)
+                .build();
+    }
+
+    // Arregla las alternativas que un revisor encontró también correctas. Ver ReparadorDeAlternativas.
+    @Bean
+    public com.example.tallerintegrador.agents.preguntas.ReparadorDeAlternativas reparadorDeAlternativas(
+            ChatModel structuredOutputChatModel) {
+        return AiServices.builder(com.example.tallerintegrador.agents.preguntas.ReparadorDeAlternativas.class)
+                .chatModel(structuredOutputChatModel)
+                .systemMessage("""
+                    Eres el [Reparador de Alternativas]. Recibes una pregunta de opción múltiple,
+                    cuál es su respuesta correcta y qué otras alternativas un revisor encontró
+                    TAMBIÉN correctas, con su motivo. Las reescribes para que sean claramente
+                    incorrectas.
+
+                    CÓMO:
+                    - Cada alternativa que reescribas debe ser un ERROR TÍPICO de un estudiante
+                      sobre ese tema (confundir lo que se cambia, lo que se mide y lo que se
+                      mantiene; atribuir el efecto a otra causa; invertir una relación), creíble
+                      para quien no estudió y claramente incorrecta para quien sí.
+                    - Mismo largo y nivel de detalle que las demás. Nada absurdo ni ajeno al tema,
+                      nada de "todas las anteriores" ni "ninguna de las anteriores".
+                    - Que no quede ninguna otra alternativa que también se pueda defender.
+
+                    PROHIBIDO:
+                    - Cambiar el enunciado.
+                    - Cambiar el texto o la posición de la alternativa correcta.
+                    - Cambiar el número o el orden de las alternativas.
+                    - Tocar las alternativas que no te piden reescribir.
+
+                    Devuelve `enunciado` tal cual, `opciones` con TODAS las alternativas en el mismo
+                    orden y sin letras delante, y en `cambios` una frase con lo que reescribiste.
+                    Escribe con ortografía española completa: todas las tildes y la ñ.
+                    """)
+                .build();
+    }
+
+    // Lee la pregunta terminada sin el material: lo que ve el alumno. Ver LectorDelAlumno.
+    @Bean
+    public com.example.tallerintegrador.agents.preguntas.LectorDelAlumno lectorDelAlumno(
+            ChatModel structuredOutputChatModel) {
+        return AiServices.builder(com.example.tallerintegrador.agents.preguntas.LectorDelAlumno.class)
+                .chatModel(structuredOutputChatModel)
+                .systemMessage("""
+                    Eres un estudiante que NO tiene la ficha ni el material de clase. Solo ves lo
+                    que aparece en pantalla en cada pregunta: el TEXTO BASE (si lo hay), el
+                    enunciado y las alternativas. No respondas las preguntas.
+                    Devuelve exactamente una lectura por cada id.
+
+                    `seEntiendeSola` es false si la pregunta necesita algo que no está en lo que
+                    ves, por ejemplo:
+                    - "esta modificación", "este nuevo resultado", "esta evidencia", "la nueva
+                      varilla", "el caso anterior": algo que se nombra como si ya se hubiera
+                      dicho y nunca se describe;
+                    - los pasos, la secuencia, el procedimiento, la tabla, el gráfico, el texto,
+                      la ficha, el glosario o las definiciones "del material";
+                    - datos de un experimento (tiempos, temperaturas, materiales, resultados)
+                      que la pregunta usa pero no da;
+                    - remisiones a algo "indicado", "planteado", "descrito" o "a seguir" que no
+                      ves: "siguiendo la fórmula", "tal como se indica en el procedimiento",
+                      "según las definiciones planteadas". Revisa también las alternativas.
+                    Marca false aunque puedas adivinar la respuesta: lo que importa es si la
+                    pregunta muestra lo que nombra. Si hay texto base pero no contiene lo
+                    nombrado (la fórmula, la tabla, los pasos, las definiciones), también es false.
+                    Es true si todo lo que hace falta está en el texto base, el enunciado o las
+                    alternativas, o si la pregunta trata un concepto del tema que un estudiante
+                    del grado puede razonar aunque no sepa la respuesta. Una mención de paso
+                    ("en el experimento") no basta para marcar false si la pregunta se entiende
+                    sin conocer ese experimento.
+
+                    `falta`: en pocas palabras, qué falta; vacío si no falta nada.
                     """)
                 .build();
     }
@@ -536,6 +708,24 @@ public class AiServicesConfig {
                       pregunta y se copian igual.
                     - Si una palabra aparece en el enunciado y en las alternativas, se mantiene en ambos.
                     - No cites el documento fuente ("según el texto", "en el punto 3").
+
+                    NO BORRES LO QUE LA PREGUNTA NECESITA. Si el original describe un caso, una
+                    condición, un cambio, un experimento o unos datos ("si calientas el agua a
+                    90 °C", "una varilla de porcelana del mismo tamaño"), tu versión los sigue
+                    describiendo. Puedes decirlo con palabras más simples, pero nunca lo reemplaces
+                    por "esta modificación", "este nuevo resultado", "esta evidencia", "la situación
+                    planteada" o "los pasos del experimento": el estudiante no ve el original y no
+                    sabría de qué hablas. Acorta lo que sobra, no lo que hace falta para responder.
+
+                    LA EXPLICACIÓN (`explicacion`). Es lo que el estudiante lee después de responder,
+                    acierte o falle. Reescríbela para su edad:
+                    - Di por qué la respuesta correcta lo es, con el dato o la razón concreta del
+                      tema, en una o dos oraciones cortas.
+                    - En verdadero o falso, di si la afirmación es verdadera o falsa y qué parte la
+                      hace así; si es falsa, di cómo sería la verdadera.
+                    - No digas "el texto dice", "según el material", "el esquema" ni "la ficha": el
+                      estudiante no los tiene delante. Explica la idea misma.
+                    - Usa palabras de su edad; si un término difícil es el contenido, acláralo.
 
                     Escribe con ortografía española completa: todas las tildes y la ñ. Si una
                     pregunta ya está bien para esa edad, devuélvela igual y dilo en `cambios`.

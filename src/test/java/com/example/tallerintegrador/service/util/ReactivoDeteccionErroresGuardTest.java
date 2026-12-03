@@ -104,6 +104,18 @@ class ReactivoDeteccionErroresGuardTest {
     }
 
     @Test
+    @DisplayName("C29: una palabra absoluta sin marcar deja falsa la oración corregida")
+    void absolutaSinMarcar() {
+        // Solo se marcó "presente": "siempre" y "exclusivamente" siguen ahí después de corregir.
+        invalido(reactivo("El relato se ubica siempre en el presente y trata exclusivamente de robots.",
+                List.of("presente"), "futuro"));
+        // Marcada como error, sí vale.
+        valido(reactivo("El relato se ubica siempre en el futuro.", List.of("siempre"), "generalmente"));
+        assertEquals("únicamente", ReactivoDeteccionErroresGuard.absolutaSinMarcar("Se define únicamente por sus robots.", List.of("robots")));
+        assertNull(ReactivoDeteccionErroresGuard.absolutaSinMarcar("Se define por sus robots.", List.of("robots")));
+    }
+
+    @Test
     @DisplayName("Una palabra no cuenta como error si solo aparece dentro de otra")
     void palabraCompleta() {
         assertNull(ReactivoDeteccionErroresGuard.palabraAnterior("La celularidad aumenta.", "celular"));

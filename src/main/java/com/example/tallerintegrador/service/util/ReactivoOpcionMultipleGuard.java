@@ -148,6 +148,11 @@ public final class ReactivoOpcionMultipleGuard {
             if (a.toLowerCase().matches("^r[uú]brica\\s*:.*")) {
                 return new Veredicto(false, "una alternativa es en realidad la rubrica de correccion");
             }
+            // C20 1597: "Ninguna de las anteriores". La app mezcla las alternativas, así que "las
+            // anteriores" deja de tener sentido; y Haladyna et al. (2002) desaconsejan ambas.
+            if (normalizar(sinLetra(a)).matches("^(ninguna|todas) (de )?las (alternativas |opciones )?anteriores.*")) {
+                return new Veredicto(false, "una alternativa remite a las anteriores");
+            }
         }
 
         Object correcta = reactivo.get("respuesta_correcta");
@@ -156,7 +161,25 @@ public final class ReactivoOpcionMultipleGuard {
             // que no es suyo.
             return new Veredicto(false, "sin respuesta correcta");
         }
+        if (!claveEntreAlternativas(alternativas, String.valueOf(correcta))) {
+            // Corrida C14: la clave decía "Se incrementa..." y la alternativa "Si se incrementa...".
+            // La app califica comparando el texto, así que quien acertara recibiría un fallo.
+            return new Veredicto(false, "la respuesta correcta no coincide con ninguna alternativa");
+        }
 
         return new Veredicto(true, null);
+    }
+
+    /** La clave es el texto de una alternativa (sin su letra) o solo su letra ("B", "B)"). */
+    static boolean claveEntreAlternativas(List<String> alternativas, String correcta) {
+        String c = correcta.strip();
+        if (c.matches("[A-Fa-f][).]?")) return Character.toUpperCase(c.charAt(0)) - 'A' < alternativas.size();
+        String clave = normalizar(sinLetra(c));
+        return alternativas.stream().anyMatch(a -> normalizar(sinLetra(a)).equals(clave));
+    }
+
+    private static String normalizar(String s) {
+        return java.text.Normalizer.normalize(s == null ? "" : s.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[\\s.]+$", "").replaceAll("\\s+", " ").strip();
     }
 }

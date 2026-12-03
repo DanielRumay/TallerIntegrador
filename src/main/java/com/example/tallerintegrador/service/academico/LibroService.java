@@ -4,6 +4,7 @@ import com.example.tallerintegrador.service.rag.IngestaAsincronaService;
 import com.example.tallerintegrador.service.rag.SegmentadorDocumentoService;
 import com.example.tallerintegrador.service.rag.TikaExtractorService;
 import com.example.tallerintegrador.service.util.ByteArrayMultipartFile;
+import com.example.tallerintegrador.service.util.PdfLiviano;
 import com.example.tallerintegrador.service.util.IdHasher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,7 +64,18 @@ public class LibroService {
     public record Analisis(String libroId, String nombre, boolean esPdf, int paginas, String metodo, List<Capitulo> capitulos) {}
 
     /** Una semana destino con los capítulos que recibe. semanaId null crea una semana nueva. */
-    public record Asignacion(List<Integer> capitulos, String semanaId, String nombreTema) {}
+    /**
+     * Qué va a una semana. Con {@code rangos} el docente fijó las páginas a mano (corrigió lo que
+     * detectó Aria o agregó una parte): mandan esas páginas y {@code capitulos} solo da el nombre.
+     */
+    public record Asignacion(List<Integer> capitulos, String semanaId, String nombreTema, List<Rango> rangos) {
+        public Asignacion(List<Integer> capitulos, String semanaId, String nombreTema) {
+            this(capitulos, semanaId, nombreTema, null);
+        }
+    }
+
+    /** Páginas de la 1 en adelante, ambas incluidas. */
+    public record Rango(int desde, int hasta) {}
 
     public record Parte(String semanaId, String nombreArchivo, String ingestaId, int paginas) {}
 
@@ -384,12 +396,28 @@ public class LibroService {
     }
 
     /** El título de la página si una de sus primeras líneas abre un capítulo de ese nivel. */
+    /**
+     * Cabecera de las fichas del Minedu, pegada al número de página y al grado (02/12/2026, fichas de
+     * Comunicación 2 y 4 de secundaria): "5Ficha 1 2.° grado de secundaria", "6 2.° grado de
+     * secundaria Ficha 1", "4.° grado de secundariaFicha 1", "Ficha 24.° grado de secundaria". Sin
+     * quitarlas, ninguna línea empieza con "Ficha" y el libro se partía en bloques de 10 páginas.
+     */
+    private static final Pattern NUMERO_DE_PAGINA = Pattern.compile("^\\d{1,3}(?=\\s|\\p{L})\\s*");
+    private static final Pattern CABECERA_DE_GRADO = Pattern.compile("(?iu)\\d\\s*\\.?\\s*[°º]\\s*grado\\s+de\\s+(primaria|secundaria)");
+
+    static String sinCabecera(String linea) {
+        String l = NUMERO_DE_PAGINA.matcher(linea.trim()).replaceFirst("");
+        return CABECERA_DE_GRADO.matcher(l).replaceAll(" ").replaceAll("\\s+", " ").trim();
+    }
+
     static String tituloDePagina(String texto, Pattern nivel) {
         String[] lineas = texto.split("\\R");
         int vistas = 0;
         for (int i = 0; i < lineas.length && vistas < LINEAS_DE_CABECERA; i++) {
-            String l = lineas[i].trim();
+            String l = sinCabecera(lineas[i]);
             if (l.isEmpty()) continue;
+            // La página del índice nombra todas las fichas: no es el inicio de ninguna.
+            if (TITULO_DE_INDICE.matcher(l).matches()) return null;
             vistas++;
             Matcher m = nivel.matcher(l);
             if (m.matches() && l.length() <= 90) {
@@ -483,19 +511,32 @@ public class LibroService {
         for (Asignacion a : asignaciones) {
             List<Capitulo> elegidos = a.capitulos() == null ? List.of() : a.capitulos().stream().distinct().sorted()
                     .map(porIndice::get).filter(Objects::nonNull).toList();
-            if (elegidos.isEmpty()) continue;
-            String titulo = elegidos.size() == 1 ? elegidos.get(0).titulo() : elegidos.get(0).titulo() + " y " + (elegidos.size() - 1) + " más";
+            boolean aMano = libro.analisis().esPdf() && a.rangos() != null && !a.rangos().isEmpty();
+            if (elegidos.isEmpty() && !aMano) continue;
+            Set<Integer> numeros = new TreeSet<>();
+            if (aMano) {
+                for (Rango r : a.rangos()) numeros.addAll(paginasDe(r, libro.analisis().paginas()));
+            } else {
+                for (Capitulo c : elegidos) for (int p = c.desde(); p <= c.hasta(); p++) numeros.add(p);
+            }
+            String titulo = !elegidos.isEmpty()
+                    ? (elegidos.size() == 1 ? elegidos.get(0).titulo() : elegidos.get(0).titulo() + " y " + (elegidos.size() - 1) + " más")
+                    : a.nombreTema() != null && !a.nombreTema().isBlank() ? a.nombreTema().trim() : describir(numeros);
             String nombreTema = a.nombreTema() != null && !a.nombreTema().isBlank() ? a.nombreTema().trim() : titulo;
             MultipartFile archivo;
             int paginas;
             String nombreArchivo = limpiar(base + " - " + titulo);
             if (libro.analisis().esPdf()) {
-                Set<Integer> numeros = new TreeSet<>();
-                for (Capitulo c : elegidos) for (int p = c.desde(); p <= c.hasta(); p++) numeros.add(p);
                 byte[] pdf = cortarPdf(libro.archivo(), numeros);
                 if (pdf.length > MAX_BYTES_POR_PARTE) {
+                    // Primero se intenta achicar sus imágenes; solo si aun así no cabe, se rechaza.
+                    long antes = pdf.length;
+                    pdf = PdfLiviano.comprimir(pdf);
+                    log.info("[LIBRO] «{}» comprimido de {} a {} MB", titulo, Math.round(antes / 1048576.0), Math.round(pdf.length / 1048576.0));
+                }
+                if (pdf.length > MAX_BYTES_POR_PARTE) {
                     throw new IllegalArgumentException("«" + titulo + "» pesa " + Math.round(pdf.length / 1048576.0)
-                            + " MB y cada semana admite hasta 15 MB. Reparte esas páginas en más semanas.");
+                            + " MB aun después de comprimirlo, y cada semana admite hasta 15 MB. Reparte esas páginas en más semanas.");
                 }
                 archivo = new ByteArrayMultipartFile(pdf, nombreArchivo + ".pdf", "application/pdf");
                 paginas = numeros.size();
@@ -518,6 +559,31 @@ public class LibroService {
         olvidar(libros.remove(libroId));
         log.info("[LIBRO] '{}' repartido en {} semanas", libro.analisis().nombre(), partes.size());
         return partes;
+    }
+
+    /** Las páginas de un rango que puso el docente, validadas contra el largo del libro. */
+    static List<Integer> paginasDe(Rango r, int total) {
+        if (r == null || r.desde() < 1 || r.hasta() < r.desde() || r.hasta() > total) {
+            throw new IllegalArgumentException("Las páginas " + (r == null ? "" : r.desde() + " a " + r.hasta())
+                    + " no son válidas: el libro va de la 1 a la " + total + ".");
+        }
+        List<Integer> l = new ArrayList<>();
+        for (int p = r.desde(); p <= r.hasta(); p++) l.add(p);
+        return l;
+    }
+
+    /** "Páginas 7 a 27" o "Páginas 7 a 12 y 20 a 25", para nombrar una parte sin título. */
+    static String describir(Set<Integer> numeros) {
+        List<String> tramos = new ArrayList<>();
+        Integer inicio = null, previo = null;
+        for (int p : numeros) {
+            if (inicio == null) { inicio = p; previo = p; continue; }
+            if (p == previo + 1) { previo = p; continue; }
+            tramos.add(inicio.equals(previo) ? String.valueOf(inicio) : inicio + " a " + previo);
+            inicio = p; previo = p;
+        }
+        if (inicio != null) tramos.add(inicio.equals(previo) ? String.valueOf(inicio) : inicio + " a " + previo);
+        return (numeros.size() == 1 ? "Página " : "Páginas ") + String.join(", ", tramos);
     }
 
     /** Copia solo esas páginas, con sus imágenes, a un PDF nuevo. */

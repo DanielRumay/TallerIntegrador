@@ -3,6 +3,7 @@ package com.example.tallerintegrador.service.ia;
 import com.example.tallerintegrador.repository.UserRepository;
 import com.google.genai.Client;
 import com.google.genai.types.Content;
+import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Part;
 import lombok.RequiredArgsConstructor;
@@ -90,6 +91,10 @@ public class GeminiService {
     }
 
     private GenerateContentResponse generateWithRetryAndFallback(String model, Object contents) {
+        return generateWithRetryAndFallback(model, contents, null);
+    }
+
+    private GenerateContentResponse generateWithRetryAndFallback(String model, Object contents, GenerateContentConfig config) {
         abortarSiCaidaSimulada();
         int maxAttempts = 3;
         Exception lastException = null;
@@ -104,13 +109,14 @@ public class GeminiService {
             for (int attempt = 1; attempt <= maxAttempts; attempt++) {
                 try {
                     log.info("Llamando a Gemini usando modelo={}, intento {}/{}", currentModel, attempt, maxAttempts);
+                    com.example.tallerintegrador.service.metricas.LimiteDeLlamadas.esperarTurno();
                     if (contents instanceof String prompt) {
                         return conTopeDeEspera(
-                                () -> client.models.generateContent(currentModel, prompt, null),
+                                () -> client.models.generateContent(currentModel, prompt, config),
                                 "generar contenido");
                     } else if (contents instanceof Content content) {
                         return conTopeDeEspera(
-                                () -> client.models.generateContent(currentModel, content, null),
+                                () -> client.models.generateContent(currentModel, content, config),
                                 "generar contenido");
                     }
                 } catch (Exception e) {
@@ -174,6 +180,18 @@ public class GeminiService {
             return GenerateContentResponse.fromJson(responseJson);
         }
         return generateWithRetryAndFallback(primaryModel, prompt);
+    }
+
+    /**
+     * Como askGemini, pero pide al modelo una respuesta en JSON (modo JSON de Gemini). Sin él, el
+     * generador de preguntas devolvió tres veces (corridas C5, C6 y C7) una lista con una coma
+     * sobrante al final y se perdió el lote entero.
+     */
+    public GenerateContentResponse askGeminiJson(String prompt) {
+        if (geminiSimulado) return askGemini(prompt);
+        abortarSiCaidaSimulada();
+        return generateWithRetryAndFallback(primaryModel, anonymizePrompt(prompt),
+                GenerateContentConfig.builder().responseMimeType("application/json").build());
     }
 
     public Iterable<GenerateContentResponse> askGeminiStream(String prompt) {
@@ -413,29 +431,17 @@ public class GeminiService {
         if (prompt == null || prompt.isBlank()) {
             return prompt;
         }
-
-        // 1. Correos electrónicos: patrón cerrado, sin riesgo de falsos positivos.
-        String emailPattern = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}";
-        String sanitized = prompt.replaceAll(emailPattern, "[CORREO_ANONIMIZADO]");
-
-        // 2. Nombre del usuario autenticado, solo si aparece completo.
+        String nombre = null;
         try {
             String correo = correoDeLaSesion();
             if (correo != null) {
-                String nombre = userRepository.findByCorreo(correo)
-                        .map(u -> u.getNombre())
-                        .filter(n -> n != null && n.trim().length() > 3)
-                        .orElse(null);
-                if (nombre != null) {
-                    sanitized = sanitized.replaceAll(
-                            "(?i)" + java.util.regex.Pattern.quote(nombre.trim()), "[NOMBRE_ANONIMIZADO]");
-                }
+                nombre = userRepository.findByCorreo(correo).map(u -> u.getNombre()).orElse(null);
             }
         } catch (Exception e) {
             log.warn("Error at prompt anonymization: {}", e.getMessage());
         }
-
-        return sanitized;
+        // Misma regla que los servicios de LangChain4j (ChatModelAnonimizado).
+        return AnonimizadorPrompts.anonimizar(prompt, nombre);
     }
 
     /** Correo del principal autenticado, o null fuera de un contexto de petición. */

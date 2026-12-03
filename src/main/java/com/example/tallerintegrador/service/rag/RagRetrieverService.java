@@ -150,7 +150,9 @@ public class RagRetrieverService {
                         m.score(),
                         m.embedded().metadata().getString("archivoId"),
                         m.embedded().metadata().getString("nombreArchivo"),
-                        parseIndex(m.embedded().metadata().getString("chunkIndex"))
+                        parseIndex(m.embedded().metadata().getString("chunkIndex")),
+                        // Niveles 1 y 2: resúmenes escritos por el modelo al indexar, no texto del documento.
+                        m.embedded().metadata().getString("nivel") != null && !"0".equals(m.embedded().metadata().getString("nivel"))
                 ))
                 .toList();
     }
@@ -164,6 +166,12 @@ public class RagRetrieverService {
             double score,
             String archivoId,
             String nombreArchivo,
-            int    chunkIndex
-    ) {}
+            int    chunkIndex,
+            boolean esResumen
+    ) {
+        /** Fragmento literal del documento (nivel 0 del índice). */
+        public ChunkRelevante(String texto, double score, String archivoId, String nombreArchivo, int chunkIndex) {
+            this(texto, score, archivoId, nombreArchivo, chunkIndex, false);
+        }
+    }
 }

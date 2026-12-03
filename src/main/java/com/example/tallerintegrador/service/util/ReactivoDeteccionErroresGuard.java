@@ -117,7 +117,32 @@ public final class ReactivoDeteccionErroresGuard {
             String motivo = concordancia(anterior, primera(correccion), primera(error));
             if (motivo != null) return Veredicto.no(motivo);
         }
+        String absoluta = absolutaSinMarcar(enunciado, errores);
+        if (absoluta != null) {
+            return Veredicto.no("'" + absoluta + "' queda en el párrafo sin marcarse como error: con las correcciones "
+                    + "aplicadas la oración sigue siendo falsa");
+        }
         return Veredicto.ok();
+    }
+
+    /**
+     * Palabras que vuelven falsa casi cualquier afirmación sobre un texto. C29 (03/12/2026): el
+     * revisor descartó 50 de detección de errores, la mayoría porque al aplicar las correcciones
+     * quedaba "siempre", "únicamente" o "exclusivamente" sin marcar. Se rechazan antes, sin gastar
+     * la llamada al revisor, y el motivo vuelve al generador en la siguiente ronda.
+     */
+    private static final Pattern ABSOLUTA = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(siempre|nunca|jamás|únicamente|exclusivamente|solamente|obligatoriamente)(?![\\p{L}])");
+
+    /** La primera palabra absoluta del párrafo que no forma parte de un error marcado; null si no hay. */
+    static String absolutaSinMarcar(String enunciado, List<String> errores) {
+        Matcher m = ABSOLUTA.matcher(enunciado);
+        while (m.find()) {
+            String palabra = normalizar(m.group(1));
+            boolean marcada = errores.stream().anyMatch(e -> palabras(e).stream().anyMatch(w -> normalizar(w).equals(palabra)));
+            if (!marcada) return m.group(1);
+        }
+        return null;
     }
 
     /**

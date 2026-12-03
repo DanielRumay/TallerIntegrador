@@ -11,6 +11,7 @@ import com.example.tallerintegrador.service.ia.PerfilAudiencia;
 import com.example.tallerintegrador.service.util.CorreccionEstiloGuard;
 import com.example.tallerintegrador.service.util.ReactivoDeteccionErroresGuard;
 import com.example.tallerintegrador.service.util.ReactivoOpcionMultipleGuard;
+import com.example.tallerintegrador.service.util.TextoBaseGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -237,6 +238,16 @@ public class ControlDeCalidadReactivos {
         }
         int recibidos = preguntas.size();
         double legibilidadAntes = legibilidadMedia(preguntas);
+        // Antes de verificar: el verificador juzga si la pregunta es autónoma contando su texto base.
+        int sinTextoBase = TextoBaseGuard.depurarLote(preguntas, contexto);
+        if (sinTextoBase > 0) log.info("[TEXTO BASE] {} textos base quitados por no salir del material", sinTextoBase);
+        // Una pregunta que nombra a una persona del documento sin texto base recibe el pasaje que la presenta.
+        int completadas = TextoBaseGuard.completarCasos(preguntas, contexto);
+        if (completadas > 0) log.info("[TEXTO BASE] {} preguntas recibieron el pasaje que presenta el caso", completadas);
+        // Una que remite a una tabla o a una experiencia de la ficha sin mostrarla no se puede responder.
+        int sueltas = TextoBaseGuard.descartarReferenciasSueltas(preguntas);
+        if (sueltas > 0) log.info("[TEXTO BASE] {} preguntas descartadas por remitir a una tabla o experiencia que no muestran", sueltas);
+        if (preguntas.isEmpty()) return new Resumen(recibidos, 0, 0, 0, 0, 0, "todas remitían a partes del documento sin mostrarlas");
 
         if (!comiteHabilitado) {
             if (correctorHabilitado || verificadorHabilitado) {
@@ -441,16 +452,18 @@ public class ControlDeCalidadReactivos {
             if (p instanceof Map<?, ?> m) reactivos.add((Map<String, Object>) m);
         }
 
+        // Personas y casos del documento: una pregunta que los nombra sin texto base se revisa aparte.
+        java.util.Set<String> nombresDelMaterial = TextoBaseGuard.nombresDelMaterial(contexto);
         CompletableFuture<Map<Integer, VerificadorDeLote.VerificacionDeReactivo>> verificacion =
                 verificadorHabilitado && contexto != null && !contexto.isBlank()
-                        ? conTope(CompletableFuture.supplyAsync(() -> verificar(reactivos, contexto), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Map.of(), topeMs)
+                        ? conTope(CompletableFuture.supplyAsync(() -> verificar(reactivos, contexto, nombresDelMaterial, tipoPregunta), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), SIN_VERIFICACION, topeMs)
                         : CompletableFuture.completedFuture(Map.of());
         // El resolvedor y el redactor leen copias: así el redactor no cambia lo que el resolvedor
         // está leyendo, y la decisión se toma sobre la pregunta tal como se generó.
         List<Map<String, Object>> copias = reactivos.stream().map(r -> (Map<String, Object>) new LinkedHashMap<>(r)).toList();
         CompletableFuture<Map<Integer, ResolvedorCiego.Resolucion>> resolucion =
                 resolvedorHabilitado && resolvedor != null
-                        ? conTope(CompletableFuture.supplyAsync(() -> resolver(copias, tipoPregunta, contexto), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), Map.of(), topeMs)
+                        ? conTope(CompletableFuture.supplyAsync(() -> resolver(copias, tipoPregunta, contexto), com.example.tallerintegrador.seguridad.HilosDeEspera.EJECUTOR), SIN_RESOLUCION, topeMs)
                         : CompletableFuture.completedFuture(Map.of());
         boolean dosEtapas = enDosEtapas() && audiencia.esConocido();
         // Si se acaba el tiempo durante la segunda vuelta, se usa lo que ya pasó la primera.
@@ -485,13 +498,20 @@ public class ControlDeCalidadReactivos {
 
         Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones = verificacion.join();
         Map<Integer, ResolvedorCiego.Resolucion> resoluciones = resolucion.join();
+        // Antes el tope vencido no dejaba rastro: de C8 a C14 el resolvedor descartó 1 pregunta en
+        // unos 120 lotes y no se podía saber si respondía o se quedaba sin tiempo.
+        if (verificaciones == SIN_VERIFICACION) log.warn("[VERIFICADOR] Sin respuesta dentro del tope de {} ms: el lote sigue sin verificar", topeMs);
+        if (resoluciones == SIN_RESOLUCION) log.warn("[RESOLVEDOR] Sin respuesta dentro del tope de {} ms: el lote sigue sin resolver", topeMs);
+        if (resolvedorHabilitado && resolvedor != null && resoluciones != SIN_RESOLUCION) {
+            log.info("[RESOLVEDOR] {} resoluciones para {} reactivos", resoluciones.size(), reactivos.size());
+        }
         corregidos += aplicarRedaccion(reactivos, redaccion.join(), tipoPregunta);
         if (dosEtapas) corregidos += emparejarLargos(reactivos, tipoPregunta, revisionCerrada, inicioRedaccion, topeMs);
         // Una correccion que llegue despues del tope ya no puede tocar lo que se esta entregando.
         synchronized (revisionCerrada) {
             revisionCerrada.set(true);
         }
-        int descartados = aplicarVerificacion(preguntas, reactivos, verificaciones, resoluciones, tipoPregunta, nivelBloom)
+        int descartados = aplicarVerificacion(preguntas, reactivos, verificaciones, resoluciones, tipoPregunta, nivelBloom, nombresDelMaterial)
                 + descartarFueraDeNivel(preguntas, audiencia, contexto);
         restaurarTildes(preguntas, contexto);
         corregirOrtografia(preguntas, tipoPregunta);
@@ -536,6 +556,10 @@ public class ControlDeCalidadReactivos {
         return arreglados;
     }
 
+    /** Marcas de "se acabó el tiempo": instancias propias para distinguirlas de un resultado vacío. */
+    private static final Map<Integer, VerificadorDeLote.VerificacionDeReactivo> SIN_VERIFICACION = java.util.Collections.unmodifiableMap(new java.util.HashMap<>());
+    private static final Map<Integer, ResolvedorCiego.Resolucion> SIN_RESOLUCION = java.util.Collections.unmodifiableMap(new java.util.HashMap<>());
+
     private <V> CompletableFuture<V> conTope(CompletableFuture<V> tarea, V siSeAcaba, long topeMs) {
         return topeMs > 0 ? tarea.completeOnTimeout(siSeAcaba, topeMs, TimeUnit.MILLISECONDS) : tarea;
     }
@@ -568,6 +592,17 @@ public class ControlDeCalidadReactivos {
     }
 
     /** Palabras que el material escribe siempre con tilde; la clave es su forma sin ella. */
+    /**
+     * Palabras que existen con tilde y sin ella ("válida" y el verbo "valida"): el material no
+     * dice cuál corresponde en la pregunta, así que no se tocan. Se detectó con "lo cual válida
+     * la hipótesis" en la muestra para el juicio de expertos (23/11/2026).
+     */
+    static final java.util.Set<String> AMBIGUAS = java.util.Set.of(
+            "valida", "valido", "practica", "practico", "publica", "publico", "critica", "critico",
+            "calculo", "limite", "limites", "numero", "termino", "deposito", "liquido", "animo",
+            "estimulo", "continuo", "ultimo", "especifico", "equivoco", "intimo", "medico", "transito",
+            "habito", "genero", "ejercito", "domestico", "interprete", "participe");
+
     static Map<String, String> tildesDelMaterial(String material) {
         Map<String, String> tildes = new java.util.HashMap<>();
         java.util.Set<String> sinTilde = new java.util.HashSet<>();
@@ -579,6 +614,7 @@ public class ControlDeCalidadReactivos {
             else tildes.put(clave, palabra);
         }
         tildes.keySet().removeAll(sinTilde);
+        tildes.keySet().removeAll(AMBIGUAS);
         return tildes;
     }
 
@@ -666,23 +702,51 @@ public class ControlDeCalidadReactivos {
 
     /** Material que recibe el verificador: alcanza los fragmentos recuperados para la generacion. */
     private static final int MAX_MATERIAL_VERIFICADOR = 20_000;
+    /** Marca de un reactivo que el verificador rechazó pero se conservó porque rechazó todo su lote. */
+    public static final String RECHAZADA_POR_VERIFICADOR = "rechazada_por_verificador";
+    /**
+     * Marca de un reactivo que el verificador revisó de verdad. Sin ella no se sabe si un reactivo
+     * pasó la verificación o si el verificador no respondió a tiempo: en C10, 16 de 24 preguntas de
+     * opción múltiple quedaron sin nivel estimado. El banco descarta las que no la traen.
+     */
+    public static final String VERIFICADO = "verificado";
     private static final int PALABRAS_MINIMAS_ALTERNATIVAS = 12;
 
     /** Si el verificador falla, se entrega sin verificar: es mejor que dejar al alumno sin evaluacion. */
-    private Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificar(List<Map<String, Object>> reactivos, String contexto) {
+    /**
+     * Verifica una pregunta reparada en el banco, fuera del lote. Estricto: si el verificador no
+     * responde, la pregunta no pasa (una reparación sin revisar es justo lo que hay que evitar).
+     */
+    public boolean verificarReparada(Map<String, Object> reactivo, String contexto, String tipoPregunta) {
+        if (!verificadorHabilitado || verificador == null) return true;
+        if (contexto == null || contexto.isBlank()) return false;
+        VerificadorDeLote.VerificacionDeReactivo v = verificar(List.of(reactivo), contexto, java.util.Set.of(), tipoPregunta).get(1);
+        if (v == null || !v.respuestaSustentada() || Boolean.FALSE.equals(v.autonoma()) || Boolean.FALSE.equals(v.alternativasCreibles())) {
+            log.info("[REPARACION] El verificador rechazó la pregunta reparada: {}", v == null ? "sin respuesta" : v.evidencia());
+            return false;
+        }
+        reactivo.put(VERIFICADO, true);
+        return true;
+    }
+
+    private Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificar(List<Map<String, Object>> reactivos, String contexto,
+                                                                         java.util.Set<String> nombres, String tipoPregunta) {
         StringBuilder listado = new StringBuilder("MATERIAL:\n")
                 .append(contexto, 0, Math.min(contexto.length(), MAX_MATERIAL_VERIFICADOR)).append("\n\nREACTIVOS:\n");
         for (int i = 0; i < reactivos.size(); i++) {
             Map<String, Object> r = reactivos.get(i);
-            listado.append("[id ").append(i + 1).append("] ").append(texto(r, "enunciado"))
-                    .append("\nALTERNATIVAS: ").append(String.join(" | ", opciones(r)))
-                    .append("\nRESPUESTA MARCADA: ").append(texto(r, "respuesta_correcta")).append("\n\n");
+            listado.append("[id ").append(i + 1).append("] ").append(conTextoBase(r)).append(detalleParaVerificar(r, tipoPregunta));
+            List<String> casos = TextoBaseGuard.casosSinTextoBase(r, nombres);
+            if (!casos.isEmpty()) listado.append("\nNOMBRA SIN TEXTO BASE: ").append(String.join(", ", casos));
+            listado.append("\n\n");
         }
         try {
             Map<Integer, VerificadorDeLote.VerificacionDeReactivo> porId = new LinkedHashMap<>();
+            long inicio = System.currentTimeMillis();
             for (VerificadorDeLote.VerificacionDeReactivo v : verificador.verificar(listado.toString()).content().verificaciones()) {
                 porId.put(v.id(), v);
             }
+            log.info("[VERIFICADOR] Respondió en {} ms: {} verificaciones para {} reactivos", System.currentTimeMillis() - inicio, porId.size(), reactivos.size());
             return porId;
         } catch (Exception e) {
             log.warn("[VERIFICADOR] No respondio; el lote se entrega sin verificar: {}", e.getMessage());
@@ -694,6 +758,13 @@ public class ControlDeCalidadReactivos {
                             Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones,
                             Map<Integer, ResolvedorCiego.Resolucion> resoluciones,
                             String tipoPregunta, String nivelBloom) {
+        return aplicarVerificacion(preguntas, reactivos, verificaciones, resoluciones, tipoPregunta, nivelBloom, java.util.Set.of());
+    }
+
+    int aplicarVerificacion(List<Object> preguntas, List<Map<String, Object>> reactivos,
+                            Map<Integer, VerificadorDeLote.VerificacionDeReactivo> verificaciones,
+                            Map<Integer, ResolvedorCiego.Resolucion> resoluciones,
+                            String tipoPregunta, String nivelBloom, java.util.Set<String> nombres) {
         if (verificaciones.isEmpty() && resoluciones.isEmpty()) return 0;
         List<Map<String, Object>> sinSustento = new ArrayList<>();
         int nivelDistinto = 0, desacuerdos = 0;
@@ -701,22 +772,51 @@ public class ControlDeCalidadReactivos {
             Map<String, Object> r = reactivos.get(i);
             VerificadorDeLote.VerificacionDeReactivo v = verificaciones.get(i + 1);
             if (v != null) {
+                r.put(VERIFICADO, true);
                 // Se compara el dominio de TIMSS, no el nivel de Bloom: ver DominioCognitivo.
                 var pedido = com.example.tallerintegrador.service.ia.DominioCognitivo.de(nivelBloom);
                 var estimado = com.example.tallerintegrador.service.ia.DominioCognitivo.de(String.valueOf(v.nivelBloomEstimado()));
                 r.put("nivel_bloom_estimado", v.nivelBloomEstimado());
                 if (pedido != null) r.put("dominio_cognitivo", pedido.nombre());
                 if (estimado != null) r.put("dominio_estimado", estimado.nombre());
-                if (pedido != null && pedido != estimado) nivelDistinto++;
+                if (pedido != null && estimado != null && pedido != estimado) nivelDistinto++;
                 if (!v.respuestaSustentada()) {
                     log.info("[VERIFICADOR] Reactivo descartado: la respuesta no se sostiene en el material. Evidencia: {}", v.evidencia());
+                    sinSustento.add(r);
+                    continue;
+                }
+                // En una pregunta sobre una lectura ("el autor", "el narrador", "el texto") la respuesta
+                // tiene que estar en el fragmento: eso es comprender lo leído. C27 (02/12/2026,
+                // Comunicación): se quitó el fragmento 51 veces y el Lector descartó luego 21 preguntas
+                // por no entenderse sin la lectura. El control de nivel se ocupa de las demasiado literales.
+                if (v.regalaRespuesta() && r.containsKey(TextoBaseGuard.CAMPO) && TextoBaseGuard.mencionaLectura(r)) {
+                    log.info("[VERIFICADOR] El fragmento contiene la respuesta, pero es una pregunta de lectura: se conserva: {}",
+                            texto(r, "enunciado"));
+                } else if (v.regalaRespuesta() && r.containsKey(TextoBaseGuard.CAMPO)) {
+                    // El texto base explica lo que se evalúa. Sin él, una pregunta sobre conceptos se
+                    // sostiene sola; una que nombra un caso del documento ya no, y se descarta.
+                    r.remove(TextoBaseGuard.CAMPO);
+                    List<String> casos = new ArrayList<>(TextoBaseGuard.casosSinTextoBase(r, nombres));
+                    casos.addAll(TextoBaseGuard.referenciasSinTextoBase(r));
+                    log.info("[VERIFICADOR] El texto base regalaba la respuesta; {}: {}", casos.isEmpty()
+                            ? "se quita el texto y la pregunta sigue" : "la pregunta nombra " + casos + " y se descarta", texto(r, "enunciado"));
+                    if (!casos.isEmpty()) {
+                        sinSustento.add(r);
+                        continue;
+                    }
+                }
+                // Sin alternativas (corrección de errores, abierta) su credibilidad no aplica.
+                boolean sinAlternativas = "DETECCION_ERRORES".equalsIgnoreCase(tipoPregunta) || esRubrica(r, tipoPregunta);
+                if (Boolean.FALSE.equals(v.autonoma()) || (!sinAlternativas && Boolean.FALSE.equals(v.alternativasCreibles()))) {
+                    log.info("[VERIFICADOR] Reactivo descartado por su forma (alternativas creíbles: {}, autónoma: {}): {}",
+                            sinAlternativas ? "no aplica" : v.alternativasCreibles(), v.autonoma(), texto(r, "enunciado"));
                     sinSustento.add(r);
                     continue;
                 }
             }
             ResolvedorCiego.Resolucion s = resoluciones.get(i + 1);
             int clave = indiceDeLaClave(r, tipoPregunta);
-            if (s != null && clave > 0 && (s.eleccion() != clave || !s.unicaDefendible())) {
+            if (s != null && clave > 0 && s.discrepaCon(clave)) {
                 desacuerdos++;
                 log.info("[RESOLVEDOR] Reactivo descartado: la clave es {} y resolviendo sin verla salio {} (unica: {}). {} | {}",
                         clave, s.eleccion(), s.unicaDefendible(), s.motivo(), texto(r, "enunciado"));
@@ -727,7 +827,9 @@ public class ControlDeCalidadReactivos {
                 reactivos.size(), nivelBloom, nivelDistinto, sinSustento.size(), desacuerdos);
         // Rechazar el lote entero suele ser un fallo de la revision, no de todas las preguntas.
         if (sinSustento.size() >= preguntas.size()) {
-            log.warn("[VERIFICADOR] Rechazo todo el lote: se conserva para no dejar al alumno sin evaluacion");
+            // Se marcan: quien no tiene apuro (el banco) las descarta y repone; la charla en vivo las usa.
+            sinSustento.forEach(r -> r.put(RECHAZADA_POR_VERIFICADOR, true));
+            log.warn("[VERIFICADOR] Rechazo todo el lote: se conserva para no dejar al alumno sin evaluacion (marcado como rechazado)");
             return 0;
         }
         preguntas.removeAll(sinSustento);
@@ -748,6 +850,41 @@ public class ControlDeCalidadReactivos {
         return 0;
     }
 
+    /**
+     * Lo que el verificador debe comprobar según el tipo. En corrección de errores no hay
+     * alternativas: antes se le mostraban los errores como si lo fueran y juzgaba su credibilidad
+     * (en C6 rechazó por eso un lote entero). Ahora ve qué palabras son los errores y qué
+     * corrección se espera para cada una.
+     */
+    String detalleParaVerificar(Map<String, Object> r, String tipoPregunta) {
+        if ("DETECCION_ERRORES".equalsIgnoreCase(tipoPregunta)) {
+            return "\nTIPO: corrección de errores. ERRORES QUE EL ALUMNO DEBE ENCONTRAR EN EL PÁRRAFO: " + String.join(" | ", opciones(r))
+                    + "\nCORRECCIÓN DE CADA ERROR, EN EL MISMO ORDEN: " + texto(r, "respuesta_correcta");
+        }
+        if (esRubrica(r, tipoPregunta)) {
+            return "\nTIPO: pregunta abierta. RÚBRICA: " + String.join(" | ", opciones(r))
+                    + "\nRESPUESTA ESPERADA: " + texto(r, "respuesta_correcta");
+        }
+        return "\nALTERNATIVAS: " + String.join(" | ", opciones(r)) + "\nRESPUESTA MARCADA: " + texto(r, "respuesta_correcta");
+    }
+
+    /**
+     * Lo que lee el resolvedor. En una pregunta de lectura con fragmento se le pide responder solo
+     * con el fragmento: con el material entero a la vista coincidía con el generador (C28 y C29,
+     * 03/12/2026: 0 descartes) y dejó pasar en 1941 una clave que el fragmento no dice.
+     */
+    String paraResolver(Map<String, Object> r) {
+        if (texto(r, TextoBaseGuard.CAMPO).isBlank() || !TextoBaseGuard.mencionaLectura(r)) return conTextoBase(r);
+        return "PREGUNTA DE LECTURA (responde solo con su texto base). " + conTextoBase(r);
+    }
+
+    /** El enunciado tal como lo ve el alumno: con el texto base encima, si lo trae. */
+    String conTextoBase(Map<String, Object> r) {
+        String base = texto(r, TextoBaseGuard.CAMPO);
+        return base.isBlank() ? texto(r, "enunciado")
+                : "TEXTO BASE (el estudiante lo lee encima de la pregunta): " + base + "\nPREGUNTA: " + texto(r, "enunciado");
+    }
+
     private static String normal(String s) {
         return java.text.Normalizer.normalize(s == null ? "" : s.trim().toLowerCase(), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").replaceAll("\\s+", " ");
@@ -766,7 +903,7 @@ public class ControlDeCalidadReactivos {
             Map<String, Object> r = reactivos.get(i);
             if (indiceDeLaClave(r, tipoPregunta) == 0) continue;
             resolubles++;
-            listado.append("[id ").append(i + 1).append("] ").append(texto(r, "enunciado")).append('\n');
+            listado.append("[id ").append(i + 1).append("] ").append(paraResolver(r)).append('\n');
             List<String> lista = opciones(r);
             for (int k = 0; k < lista.size(); k++) listado.append("  ").append(k + 1).append(". ").append(lista.get(k)).append('\n');
             listado.append('\n');
@@ -774,7 +911,9 @@ public class ControlDeCalidadReactivos {
         if (resolubles == 0) return Map.of();
         try {
             Map<Integer, ResolvedorCiego.Resolucion> porId = new LinkedHashMap<>();
+            long inicio = System.currentTimeMillis();
             for (ResolvedorCiego.Resolucion s : resolvedor.resolver(listado.toString()).content().resoluciones()) porId.put(s.id(), s);
+            log.info("[RESOLVEDOR] Respondió en {} ms: {} resoluciones", System.currentTimeMillis() - inicio, porId.size());
             return porId;
         } catch (Exception e) {
             log.warn("[RESOLVEDOR] No respondio; no se descarta nada por esta via: {}", e.getMessage());
@@ -862,6 +1001,11 @@ public class ControlDeCalidadReactivos {
         for (var e : cuales.entrySet()) {
             Map<String, Object> r = reactivos.get(e.getKey() - 1);
             listado.append("[id ").append(e.getKey()).append("] ").append(texto(r, "enunciado")).append('\n');
+            if (!texto(r, TextoBaseGuard.CAMPO).isBlank()) {
+                // Solo como contexto: es una cita del material y el redactor no la reescribe.
+                listado.append("  Texto base que el alumno lee antes (no lo cambies): ")
+                        .append(texto(r, TextoBaseGuard.CAMPO)).append('\n');
+            }
             if (!esRubrica(r, tipoPregunta)) {
                 List<String> lista = opciones(r);
                 for (int k = 0; k < lista.size(); k++) listado.append("  ").append(k + 1).append(". ").append(lista.get(k)).append('\n');
@@ -869,6 +1013,7 @@ public class ControlDeCalidadReactivos {
             } else {
                 listado.append("  (pregunta abierta: devuelve opciones vacías)\n");
             }
+            if (r.get("justificacion_pregunta") != null) listado.append("  Explicación actual: ").append(texto(r, "justificacion_pregunta")).append('\n');
             if (r.get("idea_correcta") != null) listado.append("  Idea que mide: ").append(texto(r, "idea_correcta")).append('\n');
             if (r.get("errores_tipicos") != null) listado.append("  Errores típicos: ").append(texto(r, "errores_tipicos")).append('\n');
             List<String> raras = rarasParaLaEdad(r, audiencia, contexto);
@@ -934,7 +1079,9 @@ public class ControlDeCalidadReactivos {
         String nuevo = x.enunciado() == null || x.enunciado().isBlank() ? enunciado : x.enunciado().trim();
         List<String> antes = esRubrica(r, tipoPregunta) ? List.of() : opciones(r);
         List<String> despues = antes.isEmpty() || x.opciones() == null || x.opciones().isEmpty() ? antes : x.opciones();
-        if (enunciado.trim().equals(nuevo) && despues.equals(antes)) return null;
+        String explicacion = explicacionAceptable(x.explicacion());
+        boolean explicacionNueva = explicacion != null && !explicacion.equals(texto(r, "justificacion_pregunta").trim());
+        if (enunciado.trim().equals(nuevo) && despues.equals(antes) && !explicacionNueva) return null;
         int claveAntes = indiceDeLaClave(r, tipoPregunta);
         boolean alineadas = despues.size() == antes.size() && mismasPosiciones(antes, despues);
         // Si las alternativas siguen en su sitio, la clave es la nueva redacción de la misma.
@@ -949,6 +1096,7 @@ public class ControlDeCalidadReactivos {
         }
         Map<String, Object> copia = new LinkedHashMap<>(r);
         copia.put("enunciado", nuevo);
+        if (explicacionNueva) copia.put("justificacion_pregunta", explicacion);
         if (!antes.isEmpty()) {
             copia.put("opciones_o_respuesta", despues);
             if (claveAntes > 0) copia.put("respuesta_correcta", claveNueva);
@@ -957,6 +1105,18 @@ public class ControlDeCalidadReactivos {
             v = CorreccionEstiloGuard.Veredicto.no("no pasa la guarda de " + tipoPregunta + ".");
         }
         return new Candidato(copia, v, x.cambios(), legibilidad);
+    }
+
+    /** Frases con las que una explicación remite a un documento que el estudiante no tiene delante. */
+    private static final java.util.regex.Pattern CITA_DEL_DOCUMENTO = java.util.regex.Pattern.compile(
+            "(?iu)\\b(el|la|del|al|según el|según la)\\s+(texto|material|lectura|ficha|esquema|documento|fragmento|cuadernillo)\\b");
+
+    /** La explicación redactada, si sirve: no vacía, breve y sin citar el documento. */
+    static String explicacionAceptable(String explicacion) {
+        if (explicacion == null || explicacion.isBlank()) return null;
+        String e = explicacion.trim().replaceAll("\\s+", " ");
+        if (e.split(" ").length > 60 || CITA_DEL_DOCUMENTO.matcher(e).find()) return null;
+        return e;
     }
 
     /** Aplica la mejor redacción aceptada de cada pregunta; las rechazadas dejan la primera etapa. */
@@ -968,6 +1128,11 @@ public class ControlDeCalidadReactivos {
             if (!c.sirve()) {
                 rechazadas++;
                 log.info("[REDACTOR] Se conserva la primera etapa: {}", c.veredicto().motivo());
+                // La explicación no toca la clave ni las alternativas: se aprovecha igual.
+                if (c.version() != null && c.version().get("justificacion_pregunta") instanceof String nueva
+                        && !nueva.equals(reactivos.get(i).get("justificacion_pregunta"))) {
+                    reactivos.get(i).put("justificacion_pregunta", nueva);
+                }
                 continue;
             }
             Map<String, Object> r = reactivos.get(i);

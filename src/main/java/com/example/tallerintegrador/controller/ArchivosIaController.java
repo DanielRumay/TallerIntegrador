@@ -71,6 +71,9 @@ public class ArchivosIaController {
             @RequestParam(defaultValue = "OPCION_MULTIPLE") String tipo,
             @RequestParam(defaultValue = "3") int cantidad,
             @RequestParam(required = false) String tema) {
+        if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo(tipo)) {
+            return ResponseEntity.badRequest().body("La detección de errores no está disponible por ahora.");
+        }
         try {
             String correo = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
             var acceso = custodia.accesoDe(correo, mongoId);
@@ -90,6 +93,13 @@ public class ArchivosIaController {
             @RequestParam(required = false) String tema) {
         String correo = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
         SseEmitter emitter = new SseEmitter(600_000L);
+        if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo(tipo)) {
+            try {
+                emitter.send(SseEmitter.event().name("error").data("La detección de errores no está disponible por ahora."));
+            } catch (IOException ignored) {}
+            emitter.complete();
+            return ResponseEntity.ok().body(emitter);
+        }
         com.example.tallerintegrador.seguridad.ContextoAsincrono.runAsync(() -> {
             try {
                 spikeService.ejecutarTecnicaConPdfIdStream(mongoId, tipo, cantidad, tema, emitter, correo);
@@ -134,6 +144,9 @@ public class ArchivosIaController {
     @PreAuthorize("hasAuthority('TEACHER') or hasAuthority('PERM_CURSOS_GESTIONAR')")
     @PostMapping("/generar-evaluacion")
     public ResponseEntity<?> generarEvaluacion(@RequestBody GenerarEvaluacionRequest req) {
+        if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo(req.tipoPregunta())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La detección de errores no está disponible por ahora."));
+        }
         String correo = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
         var resultado = evaluationOrchestratorAgent.generarEvaluacion(
                 req.tema(),
