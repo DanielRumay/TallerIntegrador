@@ -31,6 +31,7 @@ public class CursoService {
     private final SeccionRepository seccionRepository;
     private final SemanaRepository semanaRepository;
     private final PreguntaRepository preguntaRepository;
+    private final com.example.tallerintegrador.repository.PreguntaBancoRepository preguntaBancoRepository;
     private final RespuestaRepository respuestaRepository;
     private final RespuestaUsuarioRepository respuestaUsuarioRepository;
     private final MaterialRepository materialRepository;
@@ -121,6 +122,8 @@ public class CursoService {
                     .bannerVersion(curso.getBannerVersion())
                     .weeks(semanas)
                     .studentCount(alumnos)
+                    .gradoId(curso.getGrado() != null ? curso.getGrado().getId() : null)
+                    .grado(curso.getGrado() != null ? CatalogoAcademicoService.etiqueta(curso.getGrado().getNombre()) : null)
                     .build();
         }).toList();
     }
@@ -163,6 +166,14 @@ public class CursoService {
                 : preguntaRepository.contarPorSemana(ids).stream().collect(Collectors.toMap(
                         fila -> ((Number) fila[0]).longValue(),
                         fila -> ((Number) fila[1]).intValue()));
+        // El banco de la charla se cuenta igual que en la vista de la semana: sin los tipos apagados.
+        Map<Long, Integer> bancoPorSemana = new java.util.HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] fila : preguntaBancoRepository.contarPorSemanaYTipo(ids)) {
+                if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo((String) fila[1])) continue;
+                bancoPorSemana.merge(((Number) fila[0]).longValue(), ((Number) fila[2]).intValue(), Integer::sum);
+            }
+        }
 
         return semanas
                 .stream()
@@ -193,6 +204,7 @@ public class CursoService {
                             .nombreTema(semana.getNombreTema())
                             .habilitada(semana.isHabilitada())
                             .totalPreguntas(preguntasPorSemana.getOrDefault(semana.getId(), 0))
+                            .preguntasBanco(bancoPorSemana.getOrDefault(semana.getId(), 0))
                             .materiales(materialesDTO)
                             .build();
                 })
@@ -219,6 +231,13 @@ public class CursoService {
         if (request.descripcion() != null) curso.setDescripcion(request.descripcion());
         if (request.emoji() != null) curso.setEmoji(request.emoji());
         if (request.color() != null) curso.setColor(request.color());
+        // Antes el grado no se podía cambiar: todo curso quedaba en el que el formulario mandaba fijo
+        // (1.° de secundaria) y Aria escribía para ese grado cuando el curso no tenía alumnos.
+        if (request.gradoId() != null && (curso.getGrado() == null || !request.gradoId().equals(curso.getGrado().getId()))) {
+            Grado grado = gradoRepository.findById(request.gradoId())
+                    .orElseThrow(() -> new IllegalArgumentException("Grado no encontrado"));
+            curso.setGrado(grado);
+        }
 
         Curso actualizado = cursoRepository.save(curso);
 

@@ -18,6 +18,8 @@ public class SemanaDTO {
     private String numSem;
     private String nombreTema;
     private int totalPreguntas;
+    /** Preguntas que Aria preparó para las charlas (banco); van aparte de las evaluaciones generadas a pedido. */
+    private int preguntasBanco;
     private Boolean habilitada;
     private List<MaterialDTO> materiales;
 

@@ -252,9 +252,13 @@ public class MapaConceptualService {
             sb.append("- Sobre «").append(c.get("tema")).append("», el material se contradice: los datos muestran que ")
                     .append(c.get("loQueMuestranLosDatos")).append(", pero el texto afirma que ").append(c.get("loQueAfirmaElTexto")).append(". ");
             switch (String.valueOf(c.get("seEnsena"))) {
-                case "DATOS", "TEXTO" -> sb.append("Enseña y evalúa esto: ").append(c.get("versionCorrecta"))
-                        .append(" No presentes la otra versión como verdadera. Puedes usar la contradicción en una pregunta de Razonar ")
-                        .append("(por ejemplo, si la conclusión es coherente con los datos).");
+                case "DATOS", "TEXTO" -> {
+                    sb.append("Enseña y evalúa esto: ").append(c.get("versionCorrecta"))
+                            .append(" No presentes la otra versión como verdadera. Puedes usar la contradicción en una pregunta de Razonar ")
+                            .append("(por ejemplo, si la conclusión es coherente con los datos).");
+                    if (Boolean.TRUE.equals(c.get("notaDelDocente")))
+                        sb.append(" Es una aclaración escrita por el docente: cuando la enseñes, preséntala como tal (por ejemplo, «Tu docente aclara que…»).");
+                }
                 default -> sb.append("No preguntes ni afirmes nada sobre este punto.");
             }
             sb.append('\n');
@@ -374,6 +378,146 @@ public class MapaConceptualService {
         return vista(mapas.save(m));
     }
 
+    static final int MAX_NODOS_EDITADOS = 150, MAX_NOMBRE = 80, MAX_DEFINICION = 500, MAX_ETIQUETA = 60;
+    private static final java.util.regex.Pattern ID_VALIDO = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,40}");
+
+    /**
+     * El docente edita el mapa en la pizarra: renombra, redefine, añade o quita conceptos y flechas.
+     * Su versión reemplaza a la de Aria. Los conceptos que añade no tienen cita del material y quedan
+     * marcados (agregadoPorDocente) para no confundirlos con los que Aria encontró en el texto.
+     */
+    @SuppressWarnings("unchecked")
+    public Vista editar(Long id, List<Map<String, Object>> nodos, List<Map<String, Object>> relaciones, Long docenteId) {
+        MapaConceptual m = mapas.findById(id).orElseThrow(() -> new IllegalArgumentException("Mapa no encontrado"));
+        Map<String, Object> c = aplicarEdicionMapa(leer(m.getContenidoJson()), nodos, relaciones);
+        List<Map<String, Object>> finales = (List<Map<String, Object>>) c.get("nodos");
+        m.setContenidoJson(json(c));
+        m.setNodos(finales.size());
+        m.setNodosSinEvidencia((int) finales.stream()
+                .filter(n -> !Boolean.TRUE.equals(n.get("conEvidencia")) && !Boolean.TRUE.equals(n.get("agregadoPorDocente"))).count());
+        m.setRevisadoPor(docenteId);
+        m.setRevisadoEn(LocalDateTime.now());
+        return vista(mapas.save(m));
+    }
+
+    /** Aplica la edición de la pizarra sobre el contenido del mapa. Lanza IllegalArgumentException si algo no es válido. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> aplicarEdicionMapa(Map<String, Object> contenido, List<Map<String, Object>> nodos, List<Map<String, Object>> relaciones) {
+        Map<String, Object> c = new LinkedHashMap<>(contenido);
+        Map<String, Map<String, Object>> previos = new LinkedHashMap<>();
+        for (var n : (List<Map<String, Object>>) (List<?>) c.getOrDefault("nodos", List.of())) previos.put(String.valueOf(n.get("id")), n);
+        Map<String, String> ids = new HashMap<>(); // id que envió la pizarra -> id guardado
+        List<Map<String, Object>> finales;
+        if (nodos == null) {
+            finales = new ArrayList<>(previos.values());
+            for (String k : previos.keySet()) ids.put(k, k);
+        } else {
+            if (nodos.size() > MAX_NODOS_EDITADOS) throw new IllegalArgumentException("El mapa no puede tener más de " + MAX_NODOS_EDITADOS + " conceptos.");
+            finales = new ArrayList<>();
+            Set<String> nombres = new HashSet<>();
+            for (var e : nodos) {
+                if (e == null) continue;
+                String nombre = texto(e.get("nombre"));
+                if (nombre.isEmpty()) throw new IllegalArgumentException("Hay un concepto sin nombre.");
+                if (nombre.length() > MAX_NOMBRE) throw new IllegalArgumentException("El nombre «" + nombre.substring(0, 30) + "…» es muy largo (máximo " + MAX_NOMBRE + " caracteres).");
+                if (!nombres.add(nombre.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("Hay dos conceptos llamados «" + nombre + "».");
+                String definicion = texto(e.get("definicion"));
+                if (definicion.length() > MAX_DEFINICION) throw new IllegalArgumentException("La definición de «" + nombre + "» es muy larga (máximo " + MAX_DEFINICION + " caracteres).");
+                String enviado = e.get("id") == null ? "" : String.valueOf(e.get("id"));
+                Map<String, Object> previo = previos.get(enviado);
+                Map<String, Object> n;
+                if (previo != null) {
+                    n = new LinkedHashMap<>(previo);
+                    if (!nombre.equals(previo.get("nombre")) || !definicion.equals(texto(previo.get("definicion")))) n.put("editadoPorDocente", true);
+                } else {
+                    String nuevoId = ID_VALIDO.matcher(enviado).matches() && !previos.containsKey(enviado) && !ids.containsValue(enviado)
+                            ? enviado : "docente-" + UUID.randomUUID().toString().substring(0, 8);
+                    n = new LinkedHashMap<>();
+                    n.put("id", nuevoId);
+                    n.put("importancia", "APOYO");
+                    n.put("conEvidencia", false);
+                    n.put("agregadoPorDocente", true);
+                    n.put("marcadoPorDocente", true);
+                }
+                n.put("nombre", nombre);
+                if (definicion.isEmpty()) n.remove("definicion"); else n.put("definicion", definicion);
+                String importancia = e.get("importancia") == null ? null : String.valueOf(e.get("importancia"));
+                if (importancia != null && IMPORTANCIAS.contains(importancia) && !importancia.equals(n.get("importancia"))) {
+                    n.put("importancia", importancia);
+                    n.put("marcadoPorDocente", true);
+                }
+                if (e.get("pos") instanceof Map<?, ?> pos && pos.get("x") instanceof Number x && pos.get("y") instanceof Number y) {
+                    n.put("pos", Map.of("x", Math.round(x.doubleValue()), "y", Math.round(y.doubleValue())));
+                }
+                ids.put(enviado.isEmpty() ? String.valueOf(n.get("id")) : enviado, String.valueOf(n.get("id")));
+                finales.add(n);
+            }
+        }
+        Set<String> vigentes = new HashSet<>();
+        for (var n : finales) vigentes.add(String.valueOf(n.get("id")));
+        List<Map<String, Object>> relFinales = new ArrayList<>();
+        Set<String> pares = new HashSet<>();
+        List<Map<String, Object>> fuenteRel = relaciones != null ? relaciones : (List<Map<String, Object>>) (List<?>) c.getOrDefault("relaciones", List.of());
+        for (var r : fuenteRel) {
+            if (r == null) continue;
+            String desde = ids.get(String.valueOf(r.get("desde"))), hacia = ids.get(String.valueOf(r.get("hacia")));
+            if (desde == null || hacia == null || !vigentes.contains(desde) || !vigentes.contains(hacia)) {
+                if (relaciones != null) throw new IllegalArgumentException("Una flecha une un concepto que ya no está en el mapa.");
+                continue;
+            }
+            if (desde.equals(hacia)) throw new IllegalArgumentException("Una flecha no puede unir un concepto consigo mismo.");
+            String etiqueta = texto(r.get("etiqueta"));
+            if (etiqueta.isEmpty()) throw new IllegalArgumentException("Cada flecha necesita su frase de enlace (por ejemplo, «es un tipo de»).");
+            if (etiqueta.length() > MAX_ETIQUETA) throw new IllegalArgumentException("La frase «" + etiqueta.substring(0, 25) + "…» es muy larga (máximo " + MAX_ETIQUETA + " caracteres).");
+            if (!pares.add(desde + " -> " + hacia)) continue;
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("desde", desde);
+            x.put("hacia", hacia);
+            x.put("etiqueta", etiqueta);
+            relFinales.add(x);
+        }
+        c.put("nodos", finales);
+        c.put("relaciones", relFinales);
+        c.put("nodosSinEvidencia", (int) finales.stream()
+                .filter(n -> !Boolean.TRUE.equals(n.get("conEvidencia")) && !Boolean.TRUE.equals(n.get("agregadoPorDocente"))).count());
+        return c;
+    }
+
+    private static String texto(Object o) {
+        return o == null ? "" : String.valueOf(o).strip();
+    }
+
+    /**
+     * El docente corrige con sus palabras lo que Aria enseña donde el material se contradice.
+     * Devuelve true si algo cambió: entonces se rehace lo que dependía de esa versión.
+     */
+    @SuppressWarnings("unchecked")
+    public boolean corregirVersiones(Long id, Map<String, String> versiones, Long docenteId) {
+        if (versiones == null || versiones.isEmpty()) return false;
+        MapaConceptual m = mapas.findById(id).orElseThrow(() -> new IllegalArgumentException("Mapa no encontrado"));
+        Map<String, Object> c = leer(m.getContenidoJson());
+        boolean cambio = false;
+        for (var x : (List<Map<String, Object>>) (List<?>) c.getOrDefault("contradicciones", List.of())) {
+            String nueva = versiones.get(String.valueOf(x.get("tema")));
+            if (nueva == null || "NO_EVALUAR".equals(x.get("seEnsena"))) continue;
+            nueva = nueva.strip();
+            if (nueva.isEmpty()) throw new IllegalArgumentException("Lo que Aria enseña no puede quedar vacío; si prefieres, elige «No evaluar este punto».");
+            if (nueva.length() > MAX_DEFINICION) throw new IllegalArgumentException("El texto es muy largo (máximo " + MAX_DEFINICION + " caracteres).");
+            if (nueva.equals(x.get("versionCorrecta"))) continue;
+            x.put("versionCorrecta", nueva);
+            x.put("decididoPorDocente", true);
+            // La escribió el docente con sus palabras: Aria la presenta como aclaración suya.
+            x.put("notaDelDocente", true);
+            cambio = true;
+        }
+        if (!cambio) return false;
+        m.setContenidoJson(json(c));
+        m.setRevisadoPor(docenteId);
+        m.setRevisadoEn(LocalDateTime.now());
+        mapas.save(m);
+        return true;
+    }
+
     /**
      * El docente cambia qué se enseña en un punto donde el material se contradice. Devuelve true si
      * algo cambió: entonces el banco, la clase y las hojas se rehacen con la nueva decisión.
@@ -394,6 +538,8 @@ public class MapaConceptualService {
                 default -> "";
             });
             x.put("decididoPorDocente", true);
+            // Elegir los datos o el texto reemplaza la nota que hubiera escrito.
+            x.remove("notaDelDocente");
             cambio = true;
         }
         if (!cambio) return false;

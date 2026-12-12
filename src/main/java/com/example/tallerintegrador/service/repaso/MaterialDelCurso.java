@@ -51,6 +51,12 @@ public class MaterialDelCurso {
         return materiales.findByMongoId(mongoId).map(m -> m.getId());
     }
 
+    /** Un material visible de la semana (el más reciente), para volver a llenar su banco. */
+    public java.util.Optional<Long> materialDeSemana(Long semanaId) {
+        return materiales.findBySemanaId(semanaId).stream().filter(m -> m.isVisible())
+                .max(java.util.Comparator.comparing(m -> m.getId())).map(m -> m.getId());
+    }
+
     /** Grados de los alumnos matriculados; si ninguno tiene grado, el del curso; si tampoco, null. */
     public Set<Long> gradosDe(Origen o) {
         Set<Long> ids = new LinkedHashSet<>();

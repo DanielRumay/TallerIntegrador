@@ -127,6 +127,47 @@ class BancoReposicionTest {
     }
 
     @Test
+    @DisplayName("Si al rehacer el banco no sale ninguna pregunta nueva, vuelven las anteriores con su aprobación")
+    void rehacerSinGeminiNoVaciaElBanco() {
+        PreguntaBanco vieja = new PreguntaBanco();
+        vieja.setId(7L);
+        vieja.setSemanaId(33L);
+        vieja.setGradoId(1L);
+        vieja.setTipo("OPCION_MULTIPLE");
+        vieja.setBloom("Comprender");
+        vieja.setPreguntaJson("{\"enunciado\":\"¿Vieja?\"}");
+        vieja.setEstado("APROBADA");
+        when(banco.findBySemanaIdAndGradoId(33L, 1L)).thenReturn(List.of(vieja));
+        generadorDevuelve(pedidas -> List.of());
+
+        servicio.rehacerGrado(origen, 1L);
+
+        verify(banco).delete(vieja);
+        assertThat(guardadas).singleElement().satisfies(b -> {
+            assertThat(b.getId()).isNull();
+            assertThat(b.getEstado()).isEqualTo("APROBADA");
+            assertThat(b.getPreguntaJson()).contains("¿Vieja?");
+        });
+    }
+
+    @Test
+    @DisplayName("Si al rehacer sí salen preguntas nuevas, las anteriores no vuelven")
+    void rehacerConPreguntasNuevas() {
+        PreguntaBanco vieja = new PreguntaBanco();
+        vieja.setSemanaId(33L);
+        vieja.setGradoId(1L);
+        vieja.setTipo("OPCION_MULTIPLE");
+        vieja.setBloom("Comprender");
+        vieja.setPreguntaJson("{\"enunciado\":\"¿Vieja?\"}");
+        when(banco.findBySemanaIdAndGradoId(33L, 1L)).thenReturn(List.of(vieja));
+        generadorDevuelve(pedidas -> varias(pedidas));
+
+        servicio.rehacerGrado(origen, 1L);
+
+        assertThat(guardadas).isNotEmpty().noneMatch(b -> b.getPreguntaJson().contains("¿Vieja?"));
+    }
+
+    @Test
     @DisplayName("C22: se pide la mitad más de las que faltan, con techo de 9")
     void pideDeMas() {
         assertThat(BancoCharlaService.pedidas(0)).isZero();

@@ -112,7 +112,11 @@ class MapaConceptualServiceTest {
         var lista = (List<Map<String, Object>>) MapaConceptualService.fusionar(List.of(p), FICHA,
                 List.of(new SegmentadorDocumentoService.Seccion("Ficha", FICHA, 1))).get("contradicciones");
         String texto = MapaConceptualService.aclaraciones(lista);
-        assertThat(texto).startsWith("ACLARACIONES SOBRE EL MATERIAL").contains("la hipótesis de Alexander se cumple");
+        assertThat(texto).startsWith("ACLARACIONES SOBRE EL MATERIAL").contains("la hipótesis de Alexander se cumple")
+                .doesNotContain("Tu docente aclara");
+        // Si la versión la escribió el docente, Aria se la presenta al alumno como aclaración suya.
+        lista.get(0).put("notaDelDocente", true);
+        assertThat(MapaConceptualService.aclaraciones(lista)).contains("Tu docente aclara que");
         lista.get(0).put("seEnsena", "NO_EVALUAR");
         assertThat(MapaConceptualService.aclaraciones(lista)).contains("No preguntes ni afirmes nada");
         assertThat(MapaConceptualService.aclaraciones(List.of())).isEmpty();

@@ -18,4 +18,8 @@ public class CursoDocenteDTO {
     private Long weeks;
     private Long studentCount;
     private int progress;
+    /** Grado del curso: Aria lo usa para escribir la clase y el banco si el curso no tiene alumnos. */
+    private Long gradoId;
+    /** Ej. "4.° de Secundaria". */
+    private String grado;
 }

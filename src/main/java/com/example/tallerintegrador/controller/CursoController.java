@@ -37,6 +37,14 @@ public class CursoController {
     private final UserRepository userRepo;
     private final MatriculaRepository matriculaRepo;
     private final com.example.tallerintegrador.service.academico.AccesoService accesoService;
+    private final com.example.tallerintegrador.service.academico.CatalogoAcademicoService catalogoAcademico;
+
+    /** Grados de primaria y secundaria para el formulario del curso (el catálogo del admin no es para el docente). */
+    @PreAuthorize("hasAuthority('TEACHER') or hasAuthority('PERM_CURSOS_GESTIONAR')")
+    @GetMapping("/grados")
+    public ResponseEntity<?> grados() {
+        return ResponseEntity.ok(Map.of("grados", catalogoAcademico.listar().get("grados")));
+    }
 
     /** Sin la comprobación, cualquier alumno podía listar los cursos de otro cambiando el id. */
     @PreAuthorize("hasAuthority('STUDENT')")

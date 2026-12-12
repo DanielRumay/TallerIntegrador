@@ -8,6 +8,7 @@ import com.example.tallerintegrador.service.analitica.PlanDeCharla;
 import com.example.tallerintegrador.service.ia.PerfilAudiencia;
 import com.example.tallerintegrador.service.rag.AlcanceMaterialesService;
 import com.example.tallerintegrador.service.util.ReactivoOpcionMultipleGuard;
+import com.example.tallerintegrador.service.util.TiposDePregunta;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,6 +59,14 @@ public class BancoCharlaService {
 
     @Value("${app.banco.por-celda:6}")
     private int porCelda = 6;
+
+    /**
+     * Revisión del docente (04/12/2026): las preguntas nuevas quedan pendientes hasta que el docente
+     * las apruebe, una por una o todas de una vez. Mientras tanto la charla se genera en el momento,
+     * como cuando no hay banco. Apagada, las preguntas se entregan apenas pasan los filtros.
+     */
+    @Value("${app.banco.aprobacion-docente:true}")
+    private boolean aprobacionDocente = true;
 
     /** Sin alumno esperando, la revisión tiene tiempo para la segunda vuelta del redactor. */
     // 60 s y no 25: en la prueba con material real dos lotes de 2.° de secundaria se quedaron sin
@@ -246,22 +255,52 @@ public class BancoCharlaService {
         MaterialDelCurso.Origen o = delCurso.origen(materialId);
         if (o == null) return;
         for (Long gradoId : delCurso.gradosDe(o)) {
-            fondo.encolar("banco:" + o.semanaId() + ":" + gradoId, () -> {
-                (gradoId == null ? banco.findBySemanaIdAndGradoIdIsNull(o.semanaId()) : banco.findBySemanaIdAndGradoId(o.semanaId(), gradoId))
-                        .forEach(banco::delete);
-                completar(o, gradoId);
-            });
+            fondo.encolar("banco:" + o.semanaId() + ":" + gradoId, () -> rehacerGrado(o, gradoId));
         }
     }
 
-    void completar(MaterialDelCurso.Origen o, Long gradoId) {
+    /**
+     * Si no sale ninguna pregunta nueva (Gemini caído, cuota agotada), se devuelven las anteriores con su
+     * estado de revisión: la semana nunca queda sin banco por un cambio del docente.
+     */
+    void rehacerGrado(MaterialDelCurso.Origen o, Long gradoId) {
+        List<PreguntaBanco> previas = new ArrayList<>(gradoId == null
+                ? banco.findBySemanaIdAndGradoIdIsNull(o.semanaId()) : banco.findBySemanaIdAndGradoId(o.semanaId(), gradoId));
+        previas.forEach(banco::delete);
+        int nuevas = completar(o, gradoId);
+        if (nuevas == 0 && !previas.isEmpty()) {
+            previas.forEach(b -> banco.save(copia(b)));
+            log.warn("[BANCO] Semana {} · grado {}: no salieron preguntas nuevas; se repusieron las {} anteriores",
+                    o.semanaId(), gradoId, previas.size());
+        }
+    }
+
+    private static PreguntaBanco copia(PreguntaBanco b) {
+        PreguntaBanco c = new PreguntaBanco();
+        c.setSemanaId(b.getSemanaId());
+        c.setGradoId(b.getGradoId());
+        c.setTipo(b.getTipo());
+        c.setBloom(b.getBloom());
+        c.setNodo(b.getNodo());
+        c.setPreguntaJson(b.getPreguntaJson());
+        c.setGeneradaEn(b.getGeneradaEn());
+        c.setEntregas(b.getEntregas());
+        c.setEstado(b.getEstado());
+        c.setBorradorJson(b.getBorradorJson());
+        c.setRevisadaPor(b.getRevisadaPor());
+        c.setRevisadaEn(b.getRevisadaEn());
+        return c;
+    }
+
+    int completar(MaterialDelCurso.Origen o, Long gradoId) {
         PerfilAudiencia audiencia = delCurso.audienciaDe(gradoId, o.curso());
         boolean primaria = audiencia.esConocido() && !audiencia.secundaria();
         List<Celda> celdas = celdas(primaria);
         List<String> esenciales = mapas.nodosDeSemana(o.semanaId(), Set.of("ESENCIAL")).stream()
                 .map(n -> String.valueOf(n.get("nombre"))).distinct().toList();
         String archivos = alcance.ampliarASemana(o.mongoId());
-        List<PreguntaBanco> existentes = deGrado(o.semanaId(), gradoId);
+        // Todas, también las pendientes: cuentan para la meta y para no repetir.
+        List<PreguntaBanco> existentes = todasDeGrado(o.semanaId(), gradoId);
         // Por tipo: una de verdadero o falso y una de opción múltiple sobre el mismo concepto no se repiten.
         Map<String, List<Huella>> vistas = new HashMap<>();
         for (PreguntaBanco b : existentes) {
@@ -299,6 +338,7 @@ public class BancoCharlaService {
             if (hay < porCelda) log.warn("[BANCO] La celda {} del grado {} quedó con {} de {} tras {} rondas", c, gradoId, hay, porCelda, RONDAS_POR_CELDA);
         }
         log.info("[BANCO] Semana {} · grado {} · {} preguntas nuevas · {} nodos esenciales repartidos", o.semanaId(), gradoId, nuevas, esenciales.size());
+        return nuevas;
     }
 
     /** Genera para una celda y guarda como máximo las que faltan (el generador pide de más por los descartes). */
@@ -342,6 +382,7 @@ public class BancoCharlaService {
                 b.setPreguntaJson(mapper.writeValueAsString(p));
                 b.setGeneradaEn(LocalDateTime.now());
                 b.setEntregas(0);
+                b.setEstado(aprobacionDocente ? PreguntaBanco.PENDIENTE : PreguntaBanco.APROBADA);
                 banco.save(b);
                 if (huella != null) vistas.add(huella);
                 guardadas++;
@@ -963,6 +1004,105 @@ public class BancoCharlaService {
         if (!habilitado) return null;
         List<PreguntaBanco> elegidas = elegir(deGrado(semanaId, gradoId), plan, azar);
         if (elegidas == null) return null;
+        List<Map<String, Object>> salida = entregar(elegidas, azar);
+        if (salida != null) log.info("[BANCO] Primera charla armada con el banco: semana {} · grado {} · {} preguntas", semanaId, gradoId, salida.size());
+        return salida;
+    }
+
+    /**
+     * Charla de un solo tipo que el alumno eligió en su semana (opción múltiple, verdadero o falso
+     * o abierta), siempre con preguntas ya revisadas del banco: no se genera nada en el momento.
+     * Devuelve null si el banco del grado no tiene ninguna de ese tipo.
+     */
+    public List<Map<String, Object>> tomarDeUnTipo(Long semanaId, Long gradoId, String tipo, int cantidad, Random azar,
+                                                   Collection<String> yaVistas) {
+        if (!habilitado || !TiposDePregunta.activo(tipo)) return null;
+        Set<String> vistas = new HashSet<>();
+        if (yaVistas != null) yaVistas.forEach(v -> vistas.add(normal(v)));
+        List<PreguntaBanco> elegidas = elegirDeUnTipo(deGrado(semanaId, gradoId), tipo, cantidad, azar,
+                b -> !vistas.isEmpty() && vistas.contains(normal(enunciadoDe(b))));
+        if (elegidas.isEmpty()) return null;
+        List<Map<String, Object>> salida = entregar(elegidas, azar);
+        if (salida != null) log.info("[BANCO] Charla de un tipo ({}) armada con el banco: semana {} · grado {} · {} preguntas", tipo, semanaId, gradoId, salida.size());
+        return salida;
+    }
+
+    /**
+     * Cuántas preguntas de cada tipo le quedan sin ver a este alumno en el banco del grado. Un tipo
+     * con 0 está completo: la charla de ese tipo ya no se arma, para no repetirle lo que respondió.
+     */
+    public Map<String, Long> sinVerPorTipo(Long semanaId, Long gradoId, Collection<String> yaVistas) {
+        Map<String, Long> salida = new LinkedHashMap<>();
+        if (!habilitado) return salida;
+        Set<String> vistas = new HashSet<>();
+        if (yaVistas != null) yaVistas.forEach(v -> vistas.add(normal(v)));
+        for (PreguntaBanco b : deGrado(semanaId, gradoId)) {
+            if (b.getTipo() == null || !TiposDePregunta.activo(b.getTipo())) continue;
+            salida.merge(b.getTipo(), vistas.contains(normal(enunciadoDe(b))) ? 0L : 1L, Long::sum);
+        }
+        return salida;
+    }
+
+    /** Cuántas preguntas de cada tipo tiene el banco del grado; la semana del alumno muestra solo los tipos que alcanzan. */
+    public Map<String, Long> tiposDisponibles(Long semanaId, Long gradoId) {
+        Map<String, Long> salida = new LinkedHashMap<>();
+        if (!habilitado) return salida;
+        for (PreguntaBanco b : deGrado(semanaId, gradoId)) {
+            if (b.getTipo() != null && TiposDePregunta.activo(b.getTipo())) salida.merge(b.getTipo(), 1L, Long::sum);
+        }
+        return salida;
+    }
+
+    static List<PreguntaBanco> elegirDeUnTipo(List<PreguntaBanco> disponibles, String tipo, int cantidad, Random azar) {
+        return elegirDeUnTipo(disponibles, tipo, cantidad, azar, b -> false);
+    }
+
+    /** Una charla de un tipo tiene al menos estas preguntas (igual que la charla normal). */
+    static final int MINIMO_DE_UN_TIPO = 3;
+
+    /**
+     * Solo las que este alumno aún no vio y, entre ellas, las menos entregadas a todo el curso.
+     * Si le quedan una o dos sin ver, se completan hasta tres con vistas para no perderlas; si no
+     * le queda ninguna, no se entrega nada (el tipo está completo y repetírselo inflaría su avance).
+     * Al final se ordenan de lo más sencillo a lo más exigente según Bloom.
+     */
+    static List<PreguntaBanco> elegirDeUnTipo(List<PreguntaBanco> disponibles, String tipo, int cantidad, Random azar,
+                                              java.util.function.Predicate<PreguntaBanco> yaVista) {
+        List<PreguntaBanco> libres = new ArrayList<>(disponibles.stream().filter(b -> tipo.equals(b.getTipo())).toList());
+        Collections.shuffle(libres, azar);
+        Map<PreguntaBanco, Boolean> vista = new IdentityHashMap<>();
+        libres.forEach(b -> vista.put(b, yaVista.test(b)));
+        libres.sort(Comparator.<PreguntaBanco>comparingInt(b -> vista.get(b) ? 1 : 0)
+                .thenComparingInt(b -> b.getEntregas() == null ? 0 : b.getEntregas()));
+        long sinVer = libres.stream().filter(b -> !vista.get(b)).count();
+        if (sinVer == 0) return new ArrayList<>();
+        int n = sinVer >= MINIMO_DE_UN_TIPO
+                ? (int) Math.min(cantidad, sinVer)
+                : Math.min(Math.min(MINIMO_DE_UN_TIPO, cantidad), libres.size());
+        List<PreguntaBanco> elegidas = new ArrayList<>(libres.subList(0, n));
+        elegidas.sort(Comparator.comparingInt(b -> ordenBloom(b.getBloom())));
+        return elegidas;
+    }
+
+    private static final List<String> ORDEN_BLOOM = List.of("Recordar", "Comprender", "Aplicar", "Analizar", "Evaluar", "Crear");
+
+    /** Enunciado guardado en la pregunta del banco; vacío si no se puede leer. */
+    private String enunciadoDe(PreguntaBanco b) {
+        try {
+            Object e = mapper.readValue(b.getPreguntaJson(), LinkedHashMap.class).get("enunciado");
+            return e == null ? "" : e.toString();
+        } catch (Exception ex) {
+            return "";
+        }
+    }
+
+    static int ordenBloom(String bloom) {
+        int i = bloom == null ? -1 : ORDEN_BLOOM.indexOf(bloom);
+        return i < 0 ? ORDEN_BLOOM.size() : i;
+    }
+
+    /** Convierte las preguntas del banco en las de la charla, mezcla alternativas y suma una entrega a cada una. */
+    private List<Map<String, Object>> entregar(List<PreguntaBanco> elegidas, Random azar) {
         List<Map<String, Object>> salida = new ArrayList<>();
         for (PreguntaBanco b : elegidas) {
             try {
@@ -975,7 +1115,6 @@ public class BancoCharlaService {
             }
         }
         banco.saveAll(elegidas);
-        log.info("[BANCO] Primera charla armada con el banco: semana {} · grado {} · {} preguntas", semanaId, gradoId, salida.size());
         return salida;
     }
 
@@ -1025,8 +1164,138 @@ public class BancoCharlaService {
         return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("\\s+", " ").trim();
     }
 
+    /** Las que puede recibir un alumno: solo las aprobadas por el docente. */
     private List<PreguntaBanco> deGrado(Long semanaId, Long gradoId) {
+        return todasDeGrado(semanaId, gradoId).stream().filter(PreguntaBanco::aprobada).toList();
+    }
+
+    private List<PreguntaBanco> todasDeGrado(Long semanaId, Long gradoId) {
         return gradoId == null ? banco.findBySemanaIdAndGradoIdIsNull(semanaId) : banco.findBySemanaIdAndGradoId(semanaId, gradoId);
+    }
+
+    // ── Revisión del docente ─────────────────────────────────────────────────────────
+
+    public Long semanaDe(Long preguntaId) {
+        return banco.findById(preguntaId).map(PreguntaBanco::getSemanaId)
+                .orElseThrow(() -> new IllegalArgumentException("La pregunta no existe."));
+    }
+
+    /** Guarda los cambios del docente como borrador: el alumno sigue viendo la versión aprobada. */
+    public void editar(Long preguntaId, Map<String, Object> cambios) {
+        PreguntaBanco b = banco.findById(preguntaId).orElseThrow(() -> new IllegalArgumentException("La pregunta no existe."));
+        Map<String, Object> base = leer(b.getBorradorJson() != null ? b.getBorradorJson() : b.getPreguntaJson());
+        try {
+            b.setBorradorJson(mapper.writeValueAsString(aplicarEdicion(base, b.getTipo(), cambios)));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("No se pudo guardar la pregunta.", e);
+        }
+        banco.save(b);
+    }
+
+    public void descartarBorrador(Long preguntaId) {
+        banco.findById(preguntaId).ifPresent(b -> {
+            b.setBorradorJson(null);
+            banco.save(b);
+        });
+    }
+
+    public void aprobar(Long preguntaId, Long docenteId) {
+        PreguntaBanco b = banco.findById(preguntaId).orElseThrow(() -> new IllegalArgumentException("La pregunta no existe."));
+        aprobar(b, docenteId);
+    }
+
+    /** Rechazar la quita del banco; la celda se vuelve a llenar con «Reponer». */
+    public void rechazar(Long preguntaId) {
+        banco.deleteById(preguntaId);
+    }
+
+    /** Aprueba de una vez las pendientes y los cambios guardados de la semana. Devuelve cuántas. */
+    public int aprobarLote(Long semanaId, Long docenteId) {
+        int n = 0;
+        for (PreguntaBanco b : banco.findBySemanaId(semanaId)) {
+            if (!TiposDePregunta.activo(b.getTipo())) continue;
+            if (b.aprobada() && b.getBorradorJson() == null) continue;
+            aprobar(b, docenteId);
+            n++;
+        }
+        return n;
+    }
+
+    private void aprobar(PreguntaBanco b, Long docenteId) {
+        if (b.getBorradorJson() != null) {
+            b.setPreguntaJson(b.getBorradorJson());
+            b.setBorradorJson(null);
+        }
+        b.setEstado(PreguntaBanco.APROBADA);
+        b.setRevisadaPor(docenteId);
+        b.setRevisadaEn(LocalDateTime.now());
+        banco.save(b);
+    }
+
+    /** Vuelve a llenar las celdas que quedaron cortas (por ejemplo, tras rechazar). Gasta llamadas a Gemini. */
+    public boolean reponer(Long semanaId) {
+        Optional<Long> material = delCurso.materialDeSemana(semanaId);
+        material.ifPresent(this::programar);
+        return material.isPresent();
+    }
+
+    private Map<String, Object> leer(String json) {
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> p = mapper.readValue(json, LinkedHashMap.class);
+            return p;
+        } catch (Exception e) {
+            throw new IllegalStateException("La pregunta guardada no se puede leer.", e);
+        }
+    }
+
+    /**
+     * Aplica la edición del docente y la valida: que el enunciado no quede vacío, que la respuesta de
+     * opción múltiple sea una de las alternativas y la de verdadero o falso sea una de las dos.
+     * Los campos que no vienen se dejan como estaban.
+     */
+    static Map<String, Object> aplicarEdicion(Map<String, Object> original, String tipo, Map<String, Object> cambios) {
+        Map<String, Object> p = new LinkedHashMap<>(original);
+        if (cambios == null) return p;
+        if (cambios.containsKey("enunciado")) p.put("enunciado", texto(cambios.get("enunciado"), 1500, true, "El enunciado"));
+        if (cambios.containsKey("textoBase")) {
+            String t = texto(cambios.get("textoBase"), 4000, false, "El texto base");
+            if (t.isEmpty()) p.remove("texto_base"); else p.put("texto_base", t);
+        }
+        if (cambios.containsKey("justificacion")) p.put("justificacion_pregunta", texto(cambios.get("justificacion"), 1500, false, "La justificación"));
+        if (PlanDeCharla.OM.equals(tipo)) {
+            List<String> opciones = new ArrayList<>();
+            if (cambios.get("opciones") instanceof List<?> l) {
+                for (Object o : l) opciones.add(texto(o, 400, true, "Cada alternativa"));
+                if (opciones.size() < 2 || opciones.size() > 6) throw new IllegalArgumentException("Debe haber entre 2 y 6 alternativas.");
+                p.put("opciones_o_respuesta", opciones);
+            } else if (p.get("opciones_o_respuesta") instanceof List<?> l) {
+                for (Object o : l) opciones.add(String.valueOf(o));
+            }
+            String respuesta = cambios.containsKey("respuesta") ? texto(cambios.get("respuesta"), 400, true, "La respuesta")
+                    : String.valueOf(p.get("respuesta_correcta"));
+            String elegida = opciones.stream().filter(o -> normal(sinEtiqueta(o)).equals(normal(sinEtiqueta(respuesta)))).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("La respuesta correcta debe ser una de las alternativas."));
+            p.put("respuesta_correcta", elegida);
+        } else if (PlanDeCharla.VF.equals(tipo)) {
+            if (cambios.containsKey("respuesta")) {
+                String r = normal(texto(cambios.get("respuesta"), 20, true, "La respuesta")).replaceAll("^\\d+\\.\\s*", "");
+                if (!r.equals("verdadero") && !r.equals("falso")) throw new IllegalArgumentException("La respuesta debe ser VERDADERO o FALSO.");
+                p.put("respuesta_correcta", r.toUpperCase(Locale.ROOT));
+            }
+        } else if (cambios.containsKey("respuesta")) {
+            String r = texto(cambios.get("respuesta"), 1500, true, "La respuesta esperada");
+            p.put("respuesta_correcta", r);
+            p.put("opciones_o_respuesta", r);
+        }
+        return p;
+    }
+
+    private static String texto(Object valor, int maximo, boolean obligatorio, String campo) {
+        String s = valor == null ? "" : String.valueOf(valor).trim();
+        if (obligatorio && s.isEmpty()) throw new IllegalArgumentException(campo + " no puede quedar vacío.");
+        if (s.length() > maximo) throw new IllegalArgumentException(campo + " es demasiado largo (máximo " + maximo + " caracteres).");
+        return s;
     }
 
     /**
@@ -1045,14 +1314,17 @@ public class BancoCharlaService {
             if (!com.example.tallerintegrador.service.util.TiposDePregunta.activo(b.getTipo())) continue;
             Map<String, Object> p;
             try {
+                // Con cambios sin aprobar, el docente ve su versión; el alumno, la aprobada.
                 @SuppressWarnings("unchecked")
-                Map<String, Object> leida = mapper.readValue(b.getPreguntaJson(), LinkedHashMap.class);
+                Map<String, Object> leida = mapper.readValue(b.getBorradorJson() != null ? b.getBorradorJson() : b.getPreguntaJson(), LinkedHashMap.class);
                 p = leida;
             } catch (Exception e) {
                 continue;
             }
             Map<String, Object> fila = new LinkedHashMap<>();
             fila.put("id", b.getId());
+            fila.put("estado", b.aprobada() ? PreguntaBanco.APROBADA : PreguntaBanco.PENDIENTE);
+            fila.put("cambiosSinAprobar", b.getBorradorJson() != null);
             fila.put("tipo", b.getTipo());
             fila.put("nivel", b.getBloom());
             fila.put("concepto", p.getOrDefault("concepto", b.getNodo()));

@@ -48,11 +48,52 @@ public class IngestaAsincronaService {
     private final MaterialRepository materialRepository;
     private final ArchivoService archivoService;
     private final org.springframework.transaction.PlatformTransactionManager transactionManager;
+    private final com.example.tallerintegrador.service.repaso.EstimadorTiempos estimador;
 
     /** Mapa, banco, clase y hojas del material, en segundo plano. Perezoso para no crear un ciclo de beans. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private com.example.tallerintegrador.service.repaso.PreparacionDeMaterial preparacion;
+
+    /** Subidas en curso por semana, para que la pantalla muestre la fase «Guardar el material». */
+    private final java.util.Map<Long, java.util.concurrent.atomic.AtomicInteger> subiendo = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public boolean subiendo(Long semanaId) {
+        var n = subiendo.get(semanaId);
+        return n != null && n.get() > 0;
+    }
+
+    public boolean haySubidas() {
+        return subiendo.values().stream().anyMatch(n -> n.get() > 0);
+    }
+
+    /** Por semana: [páginas de lo que se está subiendo, momento en que se espera terminar (ms)]. */
+    private final java.util.Map<Long, double[]> estimadoPorSemana = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Segundos que faltan para terminar de guardar lo que se sube a la semana; 0 si nada. */
+    public double segundosRestantes(Long semanaId) {
+        double[] e = estimadoPorSemana.get(semanaId);
+        return e == null || !subiendo(semanaId) ? 0 : Math.max(30, (e[1] - System.currentTimeMillis()) / 1000.0);
+    }
+
+    /** Páginas de lo que se está subiendo a la semana, para estimar su mapa. */
+    public int paginasSubiendo(Long semanaId) {
+        double[] e = estimadoPorSemana.get(semanaId);
+        return e == null || !subiendo(semanaId) ? 0 : (int) e[0];
+    }
+
+    /** Páginas de un PDF; para otros formatos, una por cada 3.000 caracteres aprox. (mínimo 1). */
+    static int contarPaginas(String nombre, byte[] bytes) {
+        if (nombre != null && nombre.toLowerCase().endsWith(".pdf")) {
+            try (org.apache.pdfbox.pdmodel.PDDocument d = org.apache.pdfbox.pdmodel.PDDocument.load(
+                    new java.io.ByteArrayInputStream(bytes), org.apache.pdfbox.io.MemoryUsageSetting.setupTempFileOnly())) {
+                return Math.max(1, d.getNumberOfPages());
+            } catch (Exception e) {
+                // Si no se puede abrir, se estima por el tamaño.
+            }
+        }
+        return (int) Math.max(1, bytes.length / 3000);
+    }
 
     /**
      * Copia los bytes AHORA, en el hilo de la peticion, y lanza el procesado al fondo.
@@ -69,18 +110,45 @@ public class IngestaAsincronaService {
 
         // Copia en memoria ANTES de que Spring borre los temporales.
         List<MultipartFile> copias = new ArrayList<>();
+        List<Integer> paginas = new ArrayList<>();
+        int totalPaginas = 0;
         for (MultipartFile a : archivos) {
+            byte[] bytes = a.getBytes();
             copias.add(new MultipartEnMemoria(
-                    a.getName(), a.getOriginalFilename(), a.getContentType(), a.getBytes()));
+                    a.getName(), a.getOriginalFilename(), a.getContentType(), bytes));
+            int n = contarPaginas(a.getOriginalFilename(), bytes);
+            paginas.add(n);
+            totalPaginas += n;
         }
+        double estimado = estimador.estimarGuardado(totalPaginas);
+        progresoIngestaService.fijarEstimacion(progresoId, estimado);
+        long fin = System.currentTimeMillis() + Math.round(estimado * 1000);
+        int paginasTotal = totalPaginas;
+        estimadoPorSemana.merge(semanaId, new double[]{paginasTotal, fin},
+                (v, n) -> subiendo(semanaId) ? new double[]{v[0] + n[0], Math.max(v[1], n[1])} : n);
 
-        com.example.tallerintegrador.seguridad.ContextoAsincrono.runAsync(() -> procesar(semanaId, copias, progresoId));
+        subiendo.computeIfAbsent(semanaId, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
+        try {
+            com.example.tallerintegrador.seguridad.ContextoAsincrono.runAsync(() -> {
+                try {
+                    procesar(semanaId, copias, paginas, progresoId);
+                } finally {
+                    subiendo.computeIfPresent(semanaId, (k, n) -> n.decrementAndGet() <= 0 ? null : n);
+                }
+            });
+        } catch (RuntimeException e) {
+            subiendo.computeIfPresent(semanaId, (k, n) -> n.decrementAndGet() <= 0 ? null : n);
+            throw e;
+        }
         return progresoId;
     }
 
-    private void procesar(Long semanaId, List<MultipartFile> archivos, String progresoId) {
+    private void procesar(Long semanaId, List<MultipartFile> archivos, List<Integer> paginas, String progresoId) {
         try {
-            for (MultipartFile archivo : archivos) {
+            for (int i = 0; i < archivos.size(); i++) {
+                MultipartFile archivo = archivos.get(i);
+                int paginasArchivo = paginas.get(i);
+                long inicio = System.currentTimeMillis();
                 var resultado = ragIngestionService.ingestarArchivo(archivo, progresoId);
 
                 if (!resultado.exitoso()) {
@@ -89,7 +157,8 @@ public class IngestaAsincronaService {
                 }
 
                 progresoIngestaService.actualizar(progresoId, ProgresoIngestaService.Fase.GUARDANDO, null);
-                registrarMaterial(semanaId, archivo.getOriginalFilename(), resultado.archivoId());
+                estimador.registrarGuardado(paginasArchivo, (System.currentTimeMillis() - inicio) / 1000.0);
+                registrarMaterial(semanaId, archivo.getOriginalFilename(), resultado.archivoId(), paginasArchivo);
             }
             progresoIngestaService.terminar(progresoId, true, null);
         } catch (Exception e) {
@@ -114,7 +183,7 @@ public class IngestaAsincronaService {
      * `TransactionTemplate` no depende del proxy: abre la transacción de forma explícita.
      * Es además el patrón que ya usa IntentoService.guardarIntentoCompleto.
      */
-    private void registrarMaterial(Long semanaId, String nombreArchivo, String archivoId) {
+    private void registrarMaterial(Long semanaId, String nombreArchivo, String archivoId, int paginas) {
         Long materialId = new TransactionTemplate(transactionManager).execute(status -> {
             Semana semana = semanaRepository.findById(semanaId)
                     .orElseThrow(() -> new RuntimeException("Semana no encontrada: " + semanaId));
@@ -138,6 +207,7 @@ public class IngestaAsincronaService {
             }
             return material.getId();
         });
+        estimador.recordarPaginas(materialId, paginas);
         try {
             if (preparacion != null) preparacion.programar(materialId);
         } catch (Exception e) {

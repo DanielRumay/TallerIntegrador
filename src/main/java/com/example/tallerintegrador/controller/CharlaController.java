@@ -21,12 +21,14 @@ public class CharlaController {
 
     private final CharlaService charlas;
 
-    public record Inicio(String mongoId, Boolean desafio) {}
+    /** @param tipo opcional: OPCION_MULTIPLE, VERDADERO_FALSO o ABIERTA para una charla solo de ese tipo. */
+    public record Inicio(String mongoId, Boolean desafio, String tipo) {}
 
     @PostMapping("/iniciar")
     public ResponseEntity<?> iniciar(@RequestBody Inicio body) {
+        String tipo = body.tipo() == null || body.tipo().isBlank() ? null : body.tipo().trim();
         return atender(() -> charlas.iniciar(ContextoUsuario.actual().correo(), body.mongoId(),
-                Boolean.TRUE.equals(body.desafio())));
+                Boolean.TRUE.equals(body.desafio()), tipo));
     }
 
     /** El alumno entró a la semana: Aria prepara la charla para que no tenga que esperarla. */

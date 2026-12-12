@@ -47,4 +47,34 @@ public class PreguntaBanco {
 
     /** Veces que se entregó: sirve para preferir las menos usadas y medir el reparto. */
     private Integer entregas;
+
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String APROBADA = "APROBADA";
+
+    /**
+     * Revisión del docente (04/12/2026): el docente decide qué preguntas llegan a sus alumnos.
+     * PENDIENTE: Aria la preparó y espera al docente; el alumno no la recibe. APROBADA o null: el
+     * alumno la recibe. null es el valor de las preguntas guardadas antes de existir la revisión,
+     * que ya se estaban entregando y no se quitan de golpe.
+     */
+    @Column(length = 20)
+    private String estado;
+
+    /**
+     * Cambios del docente que todavía no aprobó. Se guardan aparte para que el alumno siga viendo
+     * la versión aprobada hasta que el docente apruebe; al aprobar, reemplazan a pregunta_json.
+     */
+    @Column(name = "borrador_json", columnDefinition = "text")
+    private String borradorJson;
+
+    @Column(name = "revisada_por")
+    private Long revisadaPor;
+
+    @Column(name = "revisada_en")
+    private LocalDateTime revisadaEn;
+
+    /** ¿Puede entregarse a un alumno? */
+    public boolean aprobada() {
+        return estado == null || APROBADA.equals(estado);
+    }
 }

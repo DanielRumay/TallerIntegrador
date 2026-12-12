@@ -79,4 +79,57 @@ class BancoCharlaServiceTest {
         assertThat(cubiertos).containsAll(nodos);
         assertThat(BancoCharlaService.temaDeCelda(List.of(), 0, 4, "El sujeto")).isEqualTo("El sujeto");
     }
+
+    @Test
+    @DisplayName("Charla de un tipo: solo ese tipo, las menos entregadas y de lo sencillo a lo exigente")
+    void deUnTipoFiltraYOrdena() {
+        List<PreguntaBanco> banco = new ArrayList<>(List.of(
+                b(PlanDeCharla.VF, "Comprender", 0), b(PlanDeCharla.OM, "Analizar", 0), b(PlanDeCharla.OM, "Comprender", 0),
+                b(PlanDeCharla.OM, "Aplicar", 7), b(PlanDeCharla.OM, "Aplicar", 0), b(PlanDeCharla.AB, "Evaluar", 0)));
+        var elegidas = BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.OM, 3, new Random(5));
+        assertThat(elegidas).hasSize(3).allMatch(p -> PlanDeCharla.OM.equals(p.getTipo())).allMatch(p -> p.getEntregas() == 0);
+        assertThat(elegidas).extracting(PreguntaBanco::getBloom).containsExactly("Comprender", "Aplicar", "Analizar");
+    }
+
+    @Test
+    @DisplayName("Charla de un tipo: si hay menos que las pedidas entrega las que hay, y ninguna si no hay de ese tipo")
+    void deUnTipoConPocas() {
+        var banco = List.of(b(PlanDeCharla.VF, "Comprender", 0), b(PlanDeCharla.VF, "Aplicar", 2));
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.VF, 5, new Random(1))).hasSize(2);
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.AB, 5, new Random(1))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Charla de un tipo: primero las que el alumno no vio; las vistas solo completan si faltan")
+    void deUnTipoEvitaLasYaVistas() {
+        var vista1 = b(PlanDeCharla.VF, "Comprender", 0);
+        var vista2 = b(PlanDeCharla.VF, "Aplicar", 0);
+        var nueva1 = b(PlanDeCharla.VF, "Comprender", 5);
+        var nueva2 = b(PlanDeCharla.VF, "Aplicar", 8);
+        var banco = List.of(vista1, vista2, nueva1, nueva2);
+        java.util.function.Predicate<PreguntaBanco> yaVista = p -> p == vista1 || p == vista2;
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.VF, 2, new Random(2), yaVista))
+                .containsExactlyInAnyOrder(nueva1, nueva2);
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.VF, 3, new Random(2), yaVista))
+                .hasSize(3).contains(nueva1, nueva2);
+    }
+
+    @Test
+    @DisplayName("Charla de un tipo: con tres o más sin ver, nunca mete una ya vista")
+    void deUnTipoConSuficientesNoRepite() {
+        var vista = b(PlanDeCharla.VF, "Comprender", 0);
+        var n1 = b(PlanDeCharla.VF, "Comprender", 3);
+        var n2 = b(PlanDeCharla.VF, "Aplicar", 4);
+        var n3 = b(PlanDeCharla.VF, "Analizar", 5);
+        var banco = List.of(vista, n1, n2, n3);
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.VF, 5, new Random(3), p -> p == vista))
+                .containsExactlyInAnyOrder(n1, n2, n3);
+    }
+
+    @Test
+    @DisplayName("Charla de un tipo: si el alumno ya las vio todas, no se entrega ninguna (tipo completo)")
+    void deUnTipoCompletoNoEntregaNada() {
+        var banco = List.of(b(PlanDeCharla.VF, "Comprender", 1), b(PlanDeCharla.VF, "Aplicar", 1), b(PlanDeCharla.VF, "Analizar", 1));
+        assertThat(BancoCharlaService.elegirDeUnTipo(banco, PlanDeCharla.VF, 5, new Random(4), p -> true)).isEmpty();
+    }
 }

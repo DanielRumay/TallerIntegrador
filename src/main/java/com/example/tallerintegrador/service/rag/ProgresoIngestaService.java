@@ -65,6 +65,8 @@ public class ProgresoIngestaService {
         public String error;
         public LocalDateTime inicio;
         public LocalDateTime actualizado;
+        /** Segundos que se espera que tarde en total; 0 si no se sabe. */
+        public double segundosEstimados;
     }
 
     private final Map<String, Progreso> enCurso = new ConcurrentHashMap<>();
@@ -124,6 +126,12 @@ public class ProgresoIngestaService {
         p.actualizado = LocalDateTime.now();
     }
 
+    /** Cuánto se espera que tarde esta carga, para mostrar «faltan unos N minutos». */
+    public void fijarEstimacion(String id, double segundos) {
+        Progreso p = id == null ? null : enCurso.get(id);
+        if (p != null) p.segundosEstimados = segundos;
+    }
+
     public void terminar(String id, boolean exitoso, String error) {
         if (id == null) return;
         Progreso p = enCurso.get(id);
@@ -162,6 +170,11 @@ public class ProgresoIngestaService {
         salida.put("terminado", p.terminado);
         salida.put("exitoso", p.exitoso);
         salida.put("error", p.error);
+        if (!p.terminado && p.segundosEstimados > 0) {
+            double pasados = java.time.Duration.between(p.inicio, LocalDateTime.now()).toMillis() / 1000.0;
+            // Si ya pasó lo estimado, se dice «casi listo» (30 s) en vez de un número negativo.
+            salida.put("segundosRestantes", (long) Math.max(30, p.segundosEstimados - pasados));
+        }
         return salida;
     }
 

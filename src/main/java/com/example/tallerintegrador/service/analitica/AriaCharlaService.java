@@ -27,6 +27,11 @@ public class AriaCharlaService {
     public String repreguntar(String enunciado, List<String> opciones, String correcta, String respuesta,
                               String concepto, PerfilAudiencia audiencia, int intento) {
         String generica = repreguntaGenerica(audiencia, intento);
+        // Lo que escribió el alumno entra al prompt: se le quitan las órdenes de nota y los
+        // delimitadores, para que no pueda cerrar el bloque <<< >>> y dictarle algo a Aria.
+        String dato = datoDelAlumno(respuesta);
+        if (dato.isBlank()) return generica;
+        boolean abierta = opciones == null || opciones.isEmpty();
         String prompt = """
                 Eres Aria, tutora de un colegio peruano. %s
                 Hablas con %s, que acaba de responder mal.
@@ -43,8 +48,53 @@ public class AriaCharlaService {
                 """.formatted(personalidad(audiencia), audiencia.descripcion(), enunciado,
                 opciones == null || opciones.isEmpty() ? "(respuesta libre)" : String.join(" | ", opciones),
                 correcta, concepto == null || concepto.isBlank() ? "el tema de la semana" : concepto,
-                respuesta, maximo(audiencia));
-        return validada("REPREGUNTA", prompt, correcta, audiencia, generica);
+                dato, maximo(audiencia));
+        String frase = validada("REPREGUNTA", prompt, correcta, audiencia, generica);
+        if (abierta && revelaAbierta(frase, correcta, enunciado, dato)) {
+            log.warn("[ARIA] La repregunta adelantaba la respuesta esperada; se usa la frase preparada.");
+            return generica;
+        }
+        return frase;
+    }
+
+    /** La respuesta del alumno sin órdenes de nota ni los signos que delimitan su bloque en el prompt. */
+    static String datoDelAlumno(String respuesta) {
+        if (respuesta == null) return "";
+        String limpio = com.example.tallerintegrador.service.util.GuardaManipulacionNota.limpiar(respuesta).textoLimpio();
+        return limpio.replaceAll("[<>]{2,}", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    /** Palabras genéricas de la rúbrica que no adelantan nada. */
+    private static final java.util.Set<String> GENERICAS = java.util.Set.of(
+            "respuesta", "pregunta", "estudiante", "rubrica", "explica", "explicar", "porque", "texto",
+            "debe", "deben", "puede", "pueden", "segun", "sobre", "entre", "tambien", "donde", "cuando",
+            "como", "esta", "este", "estos", "estas", "esto", "para", "parte", "manera", "forma", "idea",
+            "ideas", "correcta", "correcto", "menciona", "mencionar", "ejemplo", "autor", "lectura");
+
+    /**
+     * En una abierta la respuesta esperada es un párrafo, así que buscarla entera no sirve: una
+     * paráfrasis pasaría. Aquí se cuentan las palabras de contenido que solo están en la respuesta
+     * esperada (no en la pregunta ni en lo que escribió el alumno). Si Aria usa tres o más, está
+     * adelantando la respuesta.
+     */
+    static boolean revelaAbierta(String frase, String esperada, String enunciado, String respuesta) {
+        if (frase == null || esperada == null || esperada.isBlank()) return false;
+        java.util.Set<String> clave = palabras(esperada);
+        clave.removeAll(palabras(enunciado));
+        clave.removeAll(palabras(respuesta));
+        clave.removeAll(GENERICAS);
+        java.util.Set<String> dichas = palabras(frase);
+        dichas.retainAll(clave);
+        return dichas.size() >= 3;
+    }
+
+    private static java.util.Set<String> palabras(String s) {
+        java.util.Set<String> r = new java.util.HashSet<>();
+        if (s == null) return r;
+        String n = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9 ]", " ");
+        for (String w : n.split("\\s+")) if (w.length() >= 5) r.add(w);
+        return r;
     }
 
     public String reformular(String enunciado, String correcta, PerfilAudiencia audiencia) {
