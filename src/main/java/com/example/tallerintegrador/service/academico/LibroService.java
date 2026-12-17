@@ -4,7 +4,6 @@ import com.example.tallerintegrador.service.rag.IngestaAsincronaService;
 import com.example.tallerintegrador.service.rag.SegmentadorDocumentoService;
 import com.example.tallerintegrador.service.rag.TikaExtractorService;
 import com.example.tallerintegrador.service.util.ByteArrayMultipartFile;
-import com.example.tallerintegrador.service.util.PdfLiviano;
 import com.example.tallerintegrador.service.util.IdHasher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -89,12 +88,6 @@ public class LibroService {
      * cuaderno grande, aun leído desde disco, ocupa memoria mientras se recorre.
      */
     private final java.util.concurrent.Semaphore analizando = new java.util.concurrent.Semaphore(2);
-
-    /**
-     * Tope de cada parte guardada. Los archivos se guardan en MongoDB como un solo documento, y un
-     * documento no puede pasar de 16 MB. Se avisa antes de crear las semanas.
-     */
-    static final long MAX_BYTES_POR_PARTE = 15L * 1024 * 1024;
 
     /** Lee el PDF desde el disco, usando archivos temporales en vez de memoria. */
     private static PDDocument abrir(java.nio.file.Path archivo) throws IOException {
@@ -528,16 +521,7 @@ public class LibroService {
             String nombreArchivo = limpiar(base + " - " + titulo);
             if (libro.analisis().esPdf()) {
                 byte[] pdf = cortarPdf(libro.archivo(), numeros);
-                if (pdf.length > MAX_BYTES_POR_PARTE) {
-                    // Primero se intenta achicar sus imágenes; solo si aun así no cabe, se rechaza.
-                    long antes = pdf.length;
-                    pdf = PdfLiviano.comprimir(pdf);
-                    log.info("[LIBRO] «{}» comprimido de {} a {} MB", titulo, Math.round(antes / 1048576.0), Math.round(pdf.length / 1048576.0));
-                }
-                if (pdf.length > MAX_BYTES_POR_PARTE) {
-                    throw new IllegalArgumentException("«" + titulo + "» pesa " + Math.round(pdf.length / 1048576.0)
-                            + " MB aun después de comprimirlo, y cada semana admite hasta 15 MB. Reparte esas páginas en más semanas.");
-                }
+                // Si pasa de 15 MB, la ingesta la comprime o la parte.
                 archivo = new ByteArrayMultipartFile(pdf, nombreArchivo + ".pdf", "application/pdf");
                 paginas = numeros.size();
             } else {

@@ -106,7 +106,7 @@ public class IngestaAsincronaService {
                 .reduce((a, b) -> a + ", " + b)
                 .orElse("documento");
 
-        String progresoId = progresoIngestaService.iniciar(nombres);
+        String progresoId = progresoIngestaService.iniciar(nombres, semanaId);
 
         // Copia en memoria ANTES de que Spring borre los temporales.
         List<MultipartFile> copias = new ArrayList<>();
@@ -131,7 +131,10 @@ public class IngestaAsincronaService {
         try {
             com.example.tallerintegrador.seguridad.ContextoAsincrono.runAsync(() -> {
                 try {
-                    procesar(semanaId, copias, paginas, progresoId);
+                    List<MultipartFile> listos = new ArrayList<>();
+                    List<Integer> paginasListas = new ArrayList<>();
+                    if (!partirLosGrandes(copias, paginas, listos, paginasListas, progresoId)) return;
+                    procesar(semanaId, listos, paginasListas, progresoId);
                 } finally {
                     subiendo.computeIfPresent(semanaId, (k, n) -> n.decrementAndGet() <= 0 ? null : n);
                 }
@@ -141,6 +144,37 @@ public class IngestaAsincronaService {
             throw e;
         }
         return progresoId;
+    }
+
+    /** Comprime o parte los PDF de más de 15 MB. Devuelve false si alguno falla. */
+    private boolean partirLosGrandes(List<MultipartFile> copias, List<Integer> paginas,
+                                     List<MultipartFile> listos, List<Integer> paginasListas, String progresoId) {
+        for (int i = 0; i < copias.size(); i++) {
+            MultipartFile c = copias.get(i);
+            if (c.getSize() <= com.example.tallerintegrador.service.util.MaterialGrande.MAX_BYTES) {
+                listos.add(c);
+                paginasListas.add(paginas.get(i));
+                continue;
+            }
+            progresoIngestaService.actualizar(progresoId, ProgresoIngestaService.Fase.LEYENDO,
+                    "Partiendo «" + c.getOriginalFilename() + "» en partes de hasta 15 MB");
+            try {
+                var piezas = com.example.tallerintegrador.service.util.MaterialGrande.preparar(c.getOriginalFilename(), c.getBytes());
+                for (var p : piezas) {
+                    listos.add(new MultipartEnMemoria(c.getName(), p.nombre(), "application/pdf", p.datos()));
+                    paginasListas.add(p.paginas() > 0 ? p.paginas() : paginas.get(i));
+                }
+                if (piezas.size() > 1) {
+                    log.info("[SUBIDA] «{}» ({} MB) partido en {} materiales", c.getOriginalFilename(),
+                            Math.round(c.getSize() / 1048576.0), piezas.size());
+                }
+            } catch (IllegalArgumentException | IOException e) {
+                progresoIngestaService.terminar(progresoId, false, e instanceof IllegalArgumentException
+                        ? e.getMessage() : "No se pudo leer «" + c.getOriginalFilename() + "»: ¿es un PDF válido?");
+                return false;
+            }
+        }
+        return true;
     }
 
     private void procesar(Long semanaId, List<MultipartFile> archivos, List<Integer> paginas, String progresoId) {

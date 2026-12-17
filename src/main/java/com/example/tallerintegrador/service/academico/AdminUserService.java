@@ -164,9 +164,10 @@ public class AdminUserService {
     @Transactional
     public void eliminarUsuario(Long id) {
         Usuario usuario = cuentaGestionable(id);
-        // Se registra antes de borrar: después ya no quedan ni el correo ni el rol.
-        auditar(Accion.USUARIO_ELIMINADO, usuario, "Cuenta " + usuario.getRol().name() + " eliminada");
+        // flush: si tiene notas, accesos o matrículas, la base lo impide aquí mismo y no se audita un borrado que no ocurrió.
         userRepository.deleteById(id);
+        userRepository.flush();
+        auditar(Accion.USUARIO_ELIMINADO, usuario, "Cuenta " + usuario.getRol().name() + " eliminada");
         contextoUsuarioService.invalidar(usuario.getCorreo());
     }
 

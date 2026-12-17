@@ -41,51 +41,47 @@ public class SemanaController {
     public ResponseEntity<SemanaDTO> subirArchivos(
             @PathVariable String semanaId,
             @RequestParam("archivos") List<MultipartFile> archivos) {
-        archivos = livianos(archivos);
-        String grande = demasiadoGrande(archivos);
-        if (grande != null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, grande);
+        try {
+            archivos = preparar(archivos);
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, e.getMessage());
+        }
         return ResponseEntity.ok(semanaService.subirArchivos(idHasher.decode(semanaId), archivos));
     }
 
-    /**
-     * Cada material se guarda en MongoDB como un documento, que no puede pasar de 16 MB. Un
-     * archivo más grande (un libro entero) va por «Subir libro por semanas», que lo parte.
-     */
-    static final long MAX_BYTES_MATERIAL = 15L * 1024 * 1024;
-
-    /**
-     * Un PDF de más de 15 MB se intenta achicar antes de rechazarlo: casi siempre pesa por sus
-     * imágenes (ver PdfLiviano). Si aun así no cabe, demasiadoGrande lo rechaza.
-     */
-    static List<MultipartFile> livianos(List<MultipartFile> archivos) {
+    /** Comprime o parte los PDF de más de 15 MB (ver MaterialGrande). */
+    static List<MultipartFile> preparar(List<MultipartFile> archivos) {
         if (archivos == null) return null;
         List<MultipartFile> salida = new java.util.ArrayList<>();
         for (MultipartFile f : archivos) {
-            if (f != null && f.getSize() > MAX_BYTES_MATERIAL) {
-                try {
-                    byte[] datos = f.getBytes();
-                    if (com.example.tallerintegrador.service.util.PdfLiviano.esPdf(datos)) {
-                        byte[] liviano = com.example.tallerintegrador.service.util.PdfLiviano.comprimir(datos);
-                        if (liviano.length < datos.length) {
-                            f = new com.example.tallerintegrador.service.util.ByteArrayMultipartFile(liviano, f.getOriginalFilename(),
-                                    f.getContentType() == null ? "application/pdf" : f.getContentType());
-                        }
-                    }
-                } catch (java.io.IOException ignorada) {
-                    // Si no se puede leer, demasiadoGrande lo rechaza con su tamaño original.
-                }
+            if (f == null || f.getSize() <= com.example.tallerintegrador.service.util.MaterialGrande.MAX_BYTES) {
+                salida.add(f);
+                continue;
             }
-            salida.add(f);
+            try {
+                for (var p : com.example.tallerintegrador.service.util.MaterialGrande.preparar(f.getOriginalFilename(), f.getBytes())) {
+                    salida.add(new com.example.tallerintegrador.service.util.ByteArrayMultipartFile(p.datos(), p.nombre(), "application/pdf"));
+                }
+            } catch (java.io.IOException e) {
+                throw new IllegalArgumentException("No se pudo leer «" + f.getOriginalFilename() + "»: ¿es un PDF válido?");
+            }
         }
         return salida;
     }
 
-    static String demasiadoGrande(List<MultipartFile> archivos) {
+    /** Rechaza Word o texto de más de 15 MB. */
+    static String rechazo(List<MultipartFile> archivos) {
+        if (archivos == null) return null;
         for (MultipartFile f : archivos) {
-            if (f != null && f.getSize() > MAX_BYTES_MATERIAL) {
-                return "«" + f.getOriginalFilename() + "» pesa " + Math.round(f.getSize() / 1048576.0)
-                        + " MB (ya comprimido, si era PDF) y un material admite hasta 15 MB. Si es un libro o cuaderno, usa «Subir libro por semanas»: lo parte por unidades.";
+            if (f == null || f.getSize() <= com.example.tallerintegrador.service.util.MaterialGrande.MAX_BYTES) continue;
+            byte[] cabeza = new byte[5];
+            try (java.io.InputStream in = f.getInputStream()) {
+                in.readNBytes(cabeza, 0, cabeza.length);
+            } catch (java.io.IOException e) {
+                return "No se pudo leer «" + f.getOriginalFilename() + "».";
             }
+            String motivo = com.example.tallerintegrador.service.util.MaterialGrande.rechazo(f.getOriginalFilename(), f.getSize(), cabeza);
+            if (motivo != null) return motivo;
         }
         return null;
     }
@@ -104,9 +100,8 @@ public class SemanaController {
     public ResponseEntity<?> subirArchivosAsync(
             @PathVariable String semanaId,
             @RequestParam("archivos") List<MultipartFile> archivos) {
-        archivos = livianos(archivos);
-        String grande = demasiadoGrande(archivos);
-        if (grande != null) return ResponseEntity.status(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", grande));
+        String motivo = rechazo(archivos);
+        if (motivo != null) return ResponseEntity.status(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", motivo));
         try {
             String progresoId = ingestaAsincronaService.lanzar(idHasher.decode(semanaId), archivos);
             return ResponseEntity.accepted().body(Map.of(
@@ -115,6 +110,14 @@ public class SemanaController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    /** Cargas en curso de la semana. */
+    @PreAuthorize("hasAuthority('TEACHER')")
+    @GetMapping("/{semanaId}/ingestas")
+    public ResponseEntity<Map<String, Object>> ingestasActivas(@PathVariable String semanaId) {
+        return ResponseEntity.ok(Map.of("ingestas",
+                progresoIngestaService.activasDeSemana(idHasher.decode(semanaId))));
     }
 
     /** Progreso de una ingesta lanzada con `/archivos-async`. El frontend consulta esto. */

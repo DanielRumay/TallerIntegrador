@@ -43,6 +43,11 @@ public class AdminUserController {
         try {
             adminUserService.eliminarUsuario(id);
             return ResponseEntity.ok(Map.of("message", "Usuario eliminado exitosamente"));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
+                    "codigo", "USUARIO_CON_ACTIVIDAD",
+                    "message", "Este usuario tiene actividad registrada (notas, accesos o matrículas). "
+                            + "Para no perder su historial no se puede eliminar; puedes bloquear su cuenta."));
         } catch (com.example.tallerintegrador.exception.RecursoNoEncontradoException e) {
             throw e;
         } catch (RuntimeException e) {

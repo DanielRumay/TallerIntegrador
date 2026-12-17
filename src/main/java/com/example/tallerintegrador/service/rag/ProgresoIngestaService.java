@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,6 +57,7 @@ public class ProgresoIngestaService {
     public static class Progreso {
         public String id;
         public String nombreArchivo;
+        public Long semanaId;
         public Fase fase;
         public int porcentaje;
         public String mensaje;
@@ -75,11 +77,16 @@ public class ProgresoIngestaService {
     private static final long MINUTOS_RETENCION = 30;
 
     public String iniciar(String nombreArchivo) {
+        return iniciar(nombreArchivo, null);
+    }
+
+    public String iniciar(String nombreArchivo, Long semanaId) {
         limpiarViejas();
 
         Progreso p = new Progreso();
         p.id = UUID.randomUUID().toString();
         p.nombreArchivo = nombreArchivo;
+        p.semanaId = semanaId;
         p.fase = Fase.SUBIENDO;
         p.porcentaje = Fase.SUBIENDO.porcentaje;
         p.mensaje = Fase.SUBIENDO.mensaje;
@@ -144,6 +151,16 @@ public class ProgresoIngestaService {
         p.exitoso = exitoso;
         p.error = error;
         p.actualizado = LocalDateTime.now();
+    }
+
+    /** Cargas en curso de una semana, de la más antigua a la más nueva. */
+    public List<String> activasDeSemana(Long semanaId) {
+        if (semanaId == null) return List.of();
+        return enCurso.values().stream()
+                .filter(p -> semanaId.equals(p.semanaId) && !p.terminado)
+                .sorted(java.util.Comparator.comparing((Progreso p) -> p.inicio))
+                .map(p -> p.id)
+                .toList();
     }
 
     public Map<String, Object> consultar(String id) {
